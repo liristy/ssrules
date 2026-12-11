@@ -132,12 +132,31 @@ async function main(config) {
   config.rules = config.rules.filter(rule => !previousQuic.has(quicKey(rule)));
   const fallback = config.rules.findIndex(rule => /^(MATCH|FINAL)\s*,/.test(rule.trim()));
   config.rules.splice(fallback < 0 ? config.rules.length : fallback, 0, ...STASH_QUIC_RULES);
+
+  // The SideStore node is separate from the public PROXY and AUTO exits.
+  const sideStoreNode = 'SideStore-Tailnet';
+  config.proxies ??= [];
+  const existingNode = config.proxies.find(proxy => proxy.name === sideStoreNode);
+  if ((existingNode && existingNode.type !== 'tailscale') || groups.some(group => group.name === sideStoreNode)) {
+    throw new Error('SideStore-Tailnet 与现有节点或策略组重名。');
+  }
+  if (!existingNode) {
+    config.proxies.push({
+      name: sideStoreNode,
+      type: 'tailscale',
+      hostname: 'stash-sidestore',
+      'auto-route-disabled': true,
+      'benchmark-disabled': true,
+    });
+  }
+  config.rules = [STASH_SIDESTORE_RULE, ...config.rules.filter(rule => rule.trim() !== STASH_SIDESTORE_RULE)];
   return config;
 }
 
 // Sub-Store 标准文件脚本入口；兼容普通文件和 mihomo 配置文件的脚本操作。
 // BEGIN synced full-plugin merger (from stash_plugins.js)
 const STASH_ADS_URL = 'https://raw.githubusercontent.com/liristy/ssrules/dev/stash_plugins.stoverride';
+const STASH_SIDESTORE_RULE = 'IP-CIDR,10.7.0.1/32,SideStore-Tailnet,no-resolve';
 const STASH_ADS_HTTP_FIELDS = ['mitm', 'url-rewrite', 'header-rewrite', 'body-rewrite', 'mock', 'script'];
 const STASH_ADS_OLD_QUIC = [
   'PROTOCOL,QUIC,REJECT,no-track',
@@ -252,7 +271,8 @@ async function stashMergeAllPlugins(config) {
   const ruleKey = rule => rule.replace(/\s+/g, '').replace(/,no-track$/, '');
   const oldQuic = new Set(STASH_ADS_OLD_QUIC.map(ruleKey));
   const incomingRules = patch.rules.filter(rule => !oldQuic.has(ruleKey(rule)));
-  const result = {...config, rules: stashAdsMergeRows(incomingRules, config.rules)};
+  const priorityRules = config.rules.filter(rule => rule === STASH_SIDESTORE_RULE);
+  const result = {...config, rules: stashAdsMergeRows([...priorityRules, ...incomingRules], config.rules)};
   const http = {...(config.http || {})};
   for (const field of STASH_ADS_HTTP_FIELDS) {
     if (patch.http[field] === undefined) continue;

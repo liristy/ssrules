@@ -112,24 +112,24 @@ const previousScopedQuic = [
 ];
 const overrideContext = vm.createContext({ProxyUtils: context.ProxyUtils});
 vm.runInContext(unifiedCode, overrideContext);
+const sideStoreRule = 'IP-CIDR,10.7.0.1/32,SideStore-Tailnet,no-resolve';
 const routes = ['DOMAIN,private.example,DIRECT', 'DOMAIN,proxy.example,Proxy', 'GEOIP,CN,DIRECT', 'MATCH,Proxy'];
 for (const previous of [[], legacyQuic, previousScopedQuic, legacyQuic.map(rule => rule.replace(',no-track', ''))]) {
   const source = {...clean, rules: [...previous, ...routes]};
   const transformed = JSON.parse(JSON.stringify(await overrideContext.main(structuredClone(source))));
-  assert.deepEqual(transformed.rules, [...routes.slice(0, -1), ...legacyQuic, routes.at(-1)]);
+  assert.deepEqual(transformed.rules, [sideStoreRule, ...routes.slice(0, -1), ...legacyQuic, routes.at(-1)]);
   assert.deepEqual(JSON.parse(JSON.stringify(await overrideContext.main(structuredClone(transformed)))), transformed);
 }
 for (const fallback of ['FINAL,Proxy', null]) {
   const source = {...clean, rules: [...routes.slice(0, -1), ...(fallback ? [fallback] : [])]};
   const transformed = JSON.parse(JSON.stringify(await overrideContext.main(structuredClone(source))));
-  assert.deepEqual(transformed.rules, [...routes.slice(0, -1), ...legacyQuic, ...(fallback ? [fallback] : [])]);
+  assert.deepEqual(transformed.rules, [sideStoreRule, ...routes.slice(0, -1), ...legacyQuic, ...(fallback ? [fallback] : [])]);
 }
 for (const cached of [patch, ...[legacyQuic, previousScopedQuic].map(rules => ({...patch, rules: [...rules, ...patch.rules]}))]) {
   downloaded = JSON.stringify(cached);
   const transformed = await overrideContext.main(structuredClone({...clean, rules: [...legacyQuic, ...routes]}));
   const migrated = JSON.parse(JSON.stringify(await context.main(transformed)));
-  assert.deepEqual(migrated.rules.slice(0, patch.rules.length), patch.rules);
-  assert.deepEqual(migrated.rules.slice(patch.rules.length), [...routes.slice(0, -1), ...legacyQuic, routes.at(-1)]);
+  assert.deepEqual(migrated.rules, [sideStoreRule, ...patch.rules, ...routes.slice(0, -1), ...legacyQuic, routes.at(-1)]);
   assert.ok(legacyQuic.every(rule => migrated.rules.filter(row => row === rule).length === 1));
   assert.ok(previousScopedQuic.every(rule => !migrated.rules.includes(rule)));
   assert.deepEqual(JSON.parse(JSON.stringify(await context.main(migrated))), migrated);
@@ -138,7 +138,8 @@ for (const cached of [patch, ...[legacyQuic, previousScopedQuic].map(rules => ({
 // The dev stash_override.js must be a complete ONE-SCRIPT pipeline. It
 // converts the Mihomo base config, then imports the entire (unfiltered) patch.
 downloaded = JSON.stringify(patch);
-const unifiedBase = {...clean, rules: [...legacyQuic, ...routes]};
+const lanRule = 'RULE-SET,Lan,DIRECT,no-resolve';
+const unifiedBase = {...clean, rules: [lanRule, ...legacyQuic, ...routes]};
 const unifiedInput = {$content: JSON.stringify(unifiedBase), $files: ['untouched']};
 const unifiedOutput = await overrideContext.operator(unifiedInput);
 assert.equal(unifiedOutput, unifiedInput);
@@ -148,6 +149,13 @@ const expectedFull = await context.main(convertedBase);
 const unifiedFull = JSON.parse(unifiedOutput.$content);
 assert.deepEqual(unifiedFull, JSON.parse(JSON.stringify(expectedFull)),
   'one-shot Stash conversion must match the original two-script pipeline');
+assert.deepEqual(unifiedFull.rules.slice(0, patch.rules.length + 2), [sideStoreRule, ...patch.rules, lanRule]);
+assert.deepEqual(unifiedFull.proxies.slice(0, -1), clean.proxies);
+assert.deepEqual(unifiedFull.proxies.at(-1), {
+  name: 'SideStore-Tailnet', type: 'tailscale', hostname: 'stash-sidestore',
+  'auto-route-disabled': true, 'benchmark-disabled': true,
+});
+assert.doesNotMatch(unifiedFull.proxies.at(-1).name, /DMIT|V4|V6/i);
 assert.ok(unifiedFull.rules.length >= patch.rules.length, 'unified script lost full rule coverage');
 assert.equal(unifiedFull.http.script.length, patch.http.script.length,
   'unified script must include every upstream script binding');

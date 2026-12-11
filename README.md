@@ -72,8 +72,10 @@ dev 完整配置的处理顺序是：
 
 在 Sub-Store **文件处理**中只需添加 `dev/stash_override.js` 一项，不能放到节点操作。它保留原 DNS、策略、基础规则和证书，将完整插件分流、MITM、HTTP 重写、脚本与远程提供者并入最终配置。旧的 `stash_plugins.js` 留作兼容独立合并方案；连续运行经过幂等校验，但会重复下载和解析完整覆写，建议移除第二步。
 
+同步 `dev` 的完整 Stash 配置后，在代理列表中打开 `SideStore-Tailnet` 的 [Tailscale 认证](https://stash.wiki/proxy-protocols/proxy-types#tailscale)。该节点只承接排在最前的 `10.7.0.1/32` 续签规则，独立于 `PROXY` 和 `AUTO`。使用 [tailrpproxy](https://github.com/eseiker/tailrpproxy) 时，服务器与 Stash 要加入同一个 Tailnet，并在 Tailscale 管理后台批准服务器发布的 `10.7.0.1/32` 路由。
+
 如果不使用一体化 `stash_override.js`，也可以在 Stash 单独导入 [dev 全量广告覆写](https://raw.githubusercontent.com/liristy/ssrules/dev/stash_plugins.stoverride)，但不要同时在完整配置中再导入一份。HTTPS 重写需要正确配置并信任自己的 MITM 证书，不能使用仓库或他人提供的证书私钥和口令。
-上述规则层次描述的是主配置。加入全量插件后，插件分流在主配置之前，因此主配置的放行例外可能被插件中的前置拦截覆盖；遇到冲突须检查生成后的最终规则顺序。主配置的通用 QUIC 拦截位于现有业务分流、国内直连之后与兜底之前；插件的特定应用 QUIC 规则保留。
+上述规则层次描述的是主配置。加入全量插件后，规则按 SideStore、插件分流、其余主配置规则的顺序匹配。插件中的前置拦截可能覆盖主配置的其他放行例外。主配置的通用 QUIC 拦截位于现有业务分流、国内直连之后与兜底之前；插件的特定应用 QUIC 规则保留。
 
 更新脚本或构建文件后，需要重新生成配置并在客户端更新。未推送的本地改动不会出现在远程订阅中；Sub-Store 下载缓存也可能影响更新时间。
 

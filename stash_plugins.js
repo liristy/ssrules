@@ -1,6 +1,7 @@
 // Sub-Store 文件处理脚本：放在 stash_override.js 之后。
 // 生成订阅时读取最新去广告配置；Stash 中不要再叠加同一份广告覆写。
 const STASH_ADS_URL = 'https://raw.githubusercontent.com/liristy/ssrules/dev/stash_plugins.stoverride';
+const STASH_SIDESTORE_RULE = 'IP-CIDR,10.7.0.1/32,SideStore-Tailnet,no-resolve';
 const STASH_ADS_HTTP_FIELDS = ['mitm', 'url-rewrite', 'header-rewrite', 'body-rewrite', 'mock', 'script'];
 const STASH_ADS_OLD_QUIC = [
   'PROTOCOL,QUIC,REJECT,no-track',
@@ -115,7 +116,8 @@ async function main(config) {
   const ruleKey = rule => rule.replace(/\s+/g, '').replace(/,no-track$/, '');
   const oldQuic = new Set(STASH_ADS_OLD_QUIC.map(ruleKey));
   const incomingRules = patch.rules.filter(rule => !oldQuic.has(ruleKey(rule)));
-  const result = {...config, rules: stashAdsMergeRows(incomingRules, config.rules)};
+  const priorityRules = config.rules.filter(rule => rule === STASH_SIDESTORE_RULE);
+  const result = {...config, rules: stashAdsMergeRows([...priorityRules, ...incomingRules], config.rules)};
   const http = {...(config.http || {})};
   for (const field of STASH_ADS_HTTP_FIELDS) {
     if (patch.http[field] === undefined) continue;
