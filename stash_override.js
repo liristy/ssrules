@@ -145,7 +145,6 @@ async function main(config) {
       name: sideStoreNode,
       type: 'tailscale',
       hostname: 'stash-sidestore',
-      'auto-route-disabled': true,
       'benchmark-disabled': true,
     });
   }

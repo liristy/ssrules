@@ -153,7 +153,7 @@ assert.deepEqual(unifiedFull.rules.slice(0, patch.rules.length + 2), [sideStoreR
 assert.deepEqual(unifiedFull.proxies.slice(0, -1), clean.proxies);
 assert.deepEqual(unifiedFull.proxies.at(-1), {
   name: 'SideStore-Tailnet', type: 'tailscale', hostname: 'stash-sidestore',
-  'auto-route-disabled': true, 'benchmark-disabled': true,
+  'benchmark-disabled': true,
 });
 assert.doesNotMatch(unifiedFull.proxies.at(-1).name, /DMIT|V4|V6/i);
 assert.ok(unifiedFull.rules.length >= patch.rules.length, 'unified script lost full rule coverage');
