@@ -132,7 +132,7 @@ proxy-groups:
       - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png
-  - name: Global Media
+  - name: Media
     type: select
     proxies:
       - AUTO
@@ -593,9 +593,9 @@ rules:
   - RULE-SET,TikTok,TikTok
   - RULE-SET,Emby,Emby
   # AI、TikTok 和 Emby 优先。先匹配明确的媒体主机，再排除合集中的共享域名。
-  - RULE-SET,Media_Domain,Global Media
-  - RULE-SET,Media_Client,Global Media,no-resolve
-  - AND,((RULE-SET,GlobalMedia_Domain),(NOT,((RULE-SET,Media_Exclude)))),Global Media
+  - RULE-SET,Media_Domain,Media
+  - RULE-SET,Media_Client,Media,no-resolve
+  - AND,((RULE-SET,GlobalMedia_Domain),(NOT,((RULE-SET,Media_Exclude)))),Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
@@ -608,7 +608,7 @@ rules:
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
   # GlobalMedia 含共享云网段。明确的域名分流优先，即使前序规则已经解析出 IP。
-  - RULE-SET,GlobalMedia,Global Media,no-resolve
+  - RULE-SET,GlobalMedia,Media,no-resolve
   - RULE-SET,Global,GLOBAL
   - RULE-SET,Service_Delta,GLOBAL,no-resolve
   - RULE-SET,ChinaIP_Extra,DIRECT,no-resolve
