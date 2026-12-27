@@ -120,7 +120,6 @@ proxy-groups:
   - name: PROXY
     type: select
     include-all: true
-    filter: "(?i)(DMIT|V4|V6)"
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Static.png
   - name: GLOBAL
@@ -128,15 +127,27 @@ proxy-groups:
     proxies:
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
       - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Global.png
+  - name: Global Media
+    type: select
+    proxies:
+      - AUTO
+      - Verizon
+      - DMIT
+      - PROXY
+      - DIRECT
+    icon: >-
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Streaming.png
   - name: Google
     type: select
     proxies:
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
       - DIRECT
     icon: >-
@@ -147,6 +158,7 @@ proxy-groups:
       - DIRECT
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Apple.png
@@ -156,24 +168,28 @@ proxy-groups:
       - DIRECT
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Microsoft.png
   - name: OpenAI
     type: select
     proxies:
-      - Verizon
       - AUTO
+      - Verizon
+      - DMIT
       - PROXY
+      - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/refs/heads/master/Color/OpenAI.png
   - name: PayPal
     type: select
     proxies:
       - Verizon
-      - DIRECT
       - AUTO
+      - DMIT
       - PROXY
+      - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/refs/heads/master/Color/Paypal.png
   - name: TikTok
@@ -181,6 +197,7 @@ proxy-groups:
     proxies:
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
       - DIRECT
     icon: >-
@@ -190,6 +207,8 @@ proxy-groups:
     proxies:
       - DIRECT
       - AUTO
+      - Verizon
+      - DMIT
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Emby.png
@@ -199,6 +218,7 @@ proxy-groups:
       - DIRECT
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/GAME.png
@@ -215,10 +235,22 @@ proxy-groups:
       - DIRECT
       - AUTO
       - Verizon
+      - DMIT
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Final.png
+  # Verizon 如需中转，在节点订阅中设置 dialer-proxy: DMIT，避免经 AUTO 回到自身。
   - name: AUTO
+    type: fallback
+    hidden: true
+    proxies:
+      - Verizon
+      - DMIT
+    url: https://www.gstatic.com/generate_204
+    interval: 60
+    timeout: 3000
+    lazy: false
+  - name: DMIT
     type: url-test
     include-all: true
     filter: "(?i)(DMIT|V4|V6)"
@@ -267,6 +299,151 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/liristy/ssrules/main/Rule/yaml/Emby.yaml
     path: ./ruleset/Emby.yaml
+  # 流媒体按服务引用，避免 GlobalMedia 合集中的 AI 域名和关键词进入媒体组。
+  YouTube:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/YouTube/YouTube.yaml
+    path: ./ruleset/YouTube.yaml
+  Netflix:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Netflix/Netflix.yaml
+    path: ./ruleset/Netflix.yaml
+  Disney:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Disney/Disney.yaml
+    path: ./ruleset/Disney.yaml
+  AmazonPrimeVideo:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AmazonPrimeVideo/AmazonPrimeVideo.yaml
+    path: ./ruleset/AmazonPrimeVideo.yaml
+  HBO:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/HBO/HBO.yaml
+    path: ./ruleset/HBO.yaml
+  USMedia:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/USMedia/USMedia.yaml
+    path: ./ruleset/USMedia.yaml
+  UKMedia:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/UKMedia/UKMedia.yaml
+    path: ./ruleset/UKMedia.yaml
+  DiscoveryPlus:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/DiscoveryPlus/DiscoveryPlus.yaml
+    path: ./ruleset/DiscoveryPlus.yaml
+  AppleTV:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleTV/AppleTV.yaml
+    path: ./ruleset/AppleTV.yaml
+  Twitch:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitch/Twitch.yaml
+    path: ./ruleset/Twitch.yaml
+  Vimeo:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Vimeo/Vimeo.yaml
+    path: ./ruleset/Vimeo.yaml
+  Dailymotion:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Dailymotion/Dailymotion.yaml
+    path: ./ruleset/Dailymotion.yaml
+  DAZN:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/DAZN/DAZN.yaml
+    path: ./ruleset/DAZN.yaml
+  Spotify:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Spotify/Spotify.yaml
+    path: ./ruleset/Spotify.yaml
+  Qobuz:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Qobuz/Qobuz.yaml
+    path: ./ruleset/Qobuz.yaml
+  TIDAL:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/TIDAL/TIDAL.yaml
+    path: ./ruleset/TIDAL.yaml
+  Deezer:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Deezer/Deezer.yaml
+    path: ./ruleset/Deezer.yaml
+  SoundCloud:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/SoundCloud/SoundCloud.yaml
+    path: ./ruleset/SoundCloud.yaml
   Google:
     behavior: classical
     interval: 86400
@@ -331,22 +508,6 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Gemini/Gemini.yaml
     path: ./ruleset/Gemini-blackmatrix7.yaml
-  Claude_Extra:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/main/Rule/yaml/Claude_Extra.yaml
-    path: ./ruleset/Claude_Extra.yaml
-  Claude:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Claude/Claude.yaml
-    path: ./ruleset/Claude-blackmatrix7.yaml
   Game:
     behavior: classical
     interval: 86400
@@ -394,94 +555,111 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Global/Global_Domain.yaml
     path: ./ruleset/Global_Domain.yaml
-  Global_Extra:
-    # 补充 Global_Domain 和 geolocation-!cn 尚未覆盖的站点。裸域名只匹配指定主机。
-    type: inline
-    behavior: domain
-    payload:
-      # 开发、构建与托管
-      - '+.astro.build'
-      - '+.bun.com'
-      - '+.bun.sh'
-      - '+.cloudsmith.io'
-      - '+.gradle.org'
-      - '+.jsr.io'
-      - '+.nuxt.com'
-      - '+.onrender.com'
-      - '+.railway.app'
-      - '+.railway.com'
-      - '+.react.dev'
-      - '+.render.com'
-      - '+.replit.app'
-      - '+.replit.dev'
-      - '+.stackblitz.com'
-      - '+.supabase.co'
-      - '+.supabase.com'
-      - '+.tailwindcss.com'
-      - '+.vuejs.org'
-      - '+.windhawk.net'
-      # AI 工具、模型、文档与应用资源
-      - '+.augmentcode.com'
-      - '+.lumaai.com'
-      - '+.mcp.so'
-      - '+.modelcontextprotocol.io'
-      - '+.models.dev'
-      - '+.ollama.ai'
-      - '+.phind.com'
-      - '+.replicate.com'
-      - '+.replicate.delivery'
-      - '+.runwayml.com'
-      - '+.smithery.ai'
-      - '+.stability.ai'
-      - '+.together.ai'
-      - '+.udio.com'
-      - '+.vusercontent.net'
-      # EDA、元器件检索、技术文档与设备更新
-      - '+.allaboutcircuits.com'
-      - '+.altium.com'
-      - '+.altium365.com'
-      - '+.altiumlive.com'
-      - '+.eevblog.com'
-      - '+.findchips.com'
-      - '+.kicad.info'
-      - '+.kicad.org'
-      - '+.newark.com'
-      - '+.octopart.com'
-      - '+.octostatic.com'
-      - '+.partreel.com'
-      - '+.samacsys.com'
-      - '+.snapeda.com'
-      - '+.snapmagic.com'
-      - '+.steelseries.com'
-      - '+.ultralibrarian.com'
-      - 'components.omron.com'
-      - 'downloads.xrite.com'
-      - 'omronfs.omron.com'
-      - 'toshiba.semicon-storage.com'
-      - 'wizard.samsungsemi.com'
-      # 文献、笔记与排版
-      - '+.editorialmanager.com'
-      - '+.mathpix.com'
-      - '+.obsidian.md'
-      - '+.openalex.org'
-      - '+.typst.app'
-      # 媒体元数据、字幕、播放与社区
-      - '+.cdn-zlib.sk'
-      - '+.fanart.tv'
-      - '+.freesound.org'
-      - '+.introdb.app'
-      - '+.jellyfin.org'
-      - '+.letterboxd.com'
-      - '+.lrclib.net'
-      - '+.omdbapi.com'
-      - '+.plyr.io'
-      - '+.popdaily.com.tw'
-      - '+.smartnews.com'
-      - '+.stremio.com'
-      - '+.stremio.net'
-      - '+.theintrodb.org'
-      - 'api.hills.im'
-      - 'saimei.ftp.acc.umu.se'
+  # Global 未覆盖的学术、开发、通信等服务。
+  GlobalScholar:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalScholar/GlobalScholar.yaml
+    path: ./ruleset/GlobalScholar.yaml
+  Ubuntu:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Ubuntu/Ubuntu.yaml
+    path: ./ruleset/Ubuntu.yaml
+  GitLab:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GitLab/GitLab.yaml
+    path: ./ruleset/GitLab.yaml
+  Jetbrains:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Jetbrains/Jetbrains.yaml
+    path: ./ruleset/Jetbrains.yaml
+  SublimeText:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/SublimeText/SublimeText.yaml
+    path: ./ruleset/SublimeText.yaml
+  Vercel:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Vercel/Vercel.yaml
+    path: ./ruleset/Vercel.yaml
+  Unity:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Unity/Unity.yaml
+    path: ./ruleset/Unity.yaml
+  Salesforce:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Salesforce/Salesforce.yaml
+    path: ./ruleset/Salesforce.yaml
+  Mozilla:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Mozilla/Mozilla.yaml
+    path: ./ruleset/Mozilla.yaml
+  Telegram:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Telegram/Telegram.yaml
+    path: ./ruleset/Telegram.yaml
+  Twitter:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitter/Twitter.yaml
+    path: ./ruleset/Twitter.yaml
+  Reddit:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Reddit/Reddit.yaml
+    path: ./ruleset/Reddit.yaml
+  Crypto:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Crypto/Crypto.yaml
+    path: ./ruleset/Crypto.yaml
   ProxyRevise:
     behavior: classical
     interval: 86400
@@ -613,10 +791,28 @@ rules:
   - RULE-SET,OpenAI,OpenAI
   - RULE-SET,Grok,OpenAI
   - RULE-SET,Gemini,OpenAI
-  - RULE-SET,Claude_Extra,OpenAI
-  - RULE-SET,Claude,OpenAI
   - RULE-SET,TikTok,TikTok
   - RULE-SET,Emby,Emby
+  # 保留 TikTok 和 Emby 的独立策略。YouTube、Apple TV 优先于厂商规则。
+  - RULE-SET,YouTube,Global Media,no-resolve
+  # Netflix、Disney 和 HBO 含共享 AWS 区域后缀，避免把其他服务的 AWS 请求整段划入媒体组。
+  - AND,((RULE-SET,Netflix),(NOT,((DOMAIN-SUFFIX,amazonaws.com)))),Global Media
+  - AND,((RULE-SET,Disney),(NOT,((DOMAIN-SUFFIX,amazonaws.com)))),Global Media
+  - RULE-SET,AmazonPrimeVideo,Global Media
+  - AND,((RULE-SET,HBO),(NOT,((DOMAIN-SUFFIX,amazonaws.com)))),Global Media
+  - RULE-SET,USMedia,Global Media
+  - RULE-SET,UKMedia,Global Media
+  - RULE-SET,DiscoveryPlus,Global Media
+  - RULE-SET,AppleTV,Global Media
+  - RULE-SET,Twitch,Global Media,no-resolve
+  - RULE-SET,Vimeo,Global Media
+  - RULE-SET,Dailymotion,Global Media
+  - RULE-SET,DAZN,Global Media
+  - RULE-SET,Spotify,Global Media,no-resolve
+  - RULE-SET,Qobuz,Global Media,no-resolve
+  - RULE-SET,TIDAL,Global Media
+  - RULE-SET,Deezer,Global Media
+  - RULE-SET,SoundCloud,Global Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
@@ -629,10 +825,19 @@ rules:
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
   - RULE-SET,Global,GLOBAL
-  # 保持已有分流优先。复用 DNS 已加载的 geosite，先保护国内域名，再补充境外域名。
-  - GEOSITE,cn,DIRECT
-  - RULE-SET,Global_Extra,GLOBAL
-  - GEOSITE,geolocation-!cn,GLOBAL
+  - RULE-SET,GlobalScholar,GLOBAL
+  - RULE-SET,Ubuntu,GLOBAL
+  - RULE-SET,GitLab,GLOBAL
+  - RULE-SET,Jetbrains,GLOBAL
+  - RULE-SET,SublimeText,GLOBAL
+  - RULE-SET,Vercel,GLOBAL
+  - RULE-SET,Unity,GLOBAL
+  - RULE-SET,Salesforce,GLOBAL
+  - RULE-SET,Mozilla,GLOBAL
+  - RULE-SET,Telegram,GLOBAL,no-resolve
+  - RULE-SET,Twitter,GLOBAL,no-resolve
+  - RULE-SET,Reddit,GLOBAL
+  - RULE-SET,Crypto,GLOBAL
   - RULE-SET,ChinaIP_Extra,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT
