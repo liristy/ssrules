@@ -1,0 +1,84 @@
+# Media_Domain · domain
+# 流媒体域名补充，含共享 CDN 上的特定媒体主机。
+# 上游规则来自 blackmatrix7 / ios_rule_script。
+# https://github.com/blackmatrix7/ios_rule_script/tree/0b6897dc17e0c513d25449c935a9694818e32f0c/rule/Clash
+# 各段注释标明上游目录。合集更新后需手动复核补充项。
+# GPL-2.0 许可见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+payload:
+  # Netflix
+  - '+.netflixdnstest10.com'
+  # Disney
+  - '+.abcnews.com'
+  - '+.abcnews.edgesuite.net'
+  - '+.disneylandparis.com'
+  - '+.disneyprivacycenter.com'
+  - '+.disneytermsofuse.com'
+  - '+.dlp-media.com'
+  - '+.dssedge.com'
+  - '+.hotstar-cdn.net'
+  - '+.hotstar-labs.com'
+  - '+.hotstar.com'
+  - '+.hotstarext.com'
+  - '+.hsprepack.akamaized.net'
+  - '+.starott.com'
+  - '+.starplus.com'
+  - '+.thewaltdisneycompany.com'
+  # AmazonPrimeVideo
+  - '+.amazonprimevideo.cn'
+  - '+.amazonprimevideo.com.cn'
+  - 'd1v5ir2lpwr8os.cloudfront.net'
+  - 'd22qjgkvxw22r6.cloudfront.net'
+  - 'd25xi40x97liuc.cloudfront.net'
+  - 'd27xxe7juh1us6.cloudfront.net'
+  - 'dmqdd6hw24ucf.cloudfront.net'
+  # HBO
+  - '+.dai3fd1oh325y.cloudfront.net'
+  - '+.hbo.com.c.footprint.net'
+  - '+.hbo.com.edgesuite.net'
+  - '+.hbo.map.fastly.net'
+  - '+.hboasialive.akamaized.net'
+  - '+.hbogoasia.sg'
+  - '+.hbogoasia.tw'
+  - '+.hbogoprod-vod.akamaized.net'
+  - '+.hbomaxdash.s.llnwi.net'
+  - '+.warnermediacdn.com'
+  # UKMedia
+  - '+.bb-static.com'
+  - '+.bbc'
+  - '+.bbc-reporting-api.app'
+  - '+.britbox.co.uk'
+  - '+.britbox.com'
+  - '+.massive-itv.com'
+  - 'itvpnp.live.ott.irdeto.com'
+  - 'itvpnp.stage.ott.irdeto.com'
+  - 'vod-dash-ww-live.akamaized.net'
+  - 'vod-thumb-ww-live.akamaized.net'
+  - 'vs-cmaf-pushb-ww-live.akamaized.net'
+  # DiscoveryPlus
+  - 'discovery-us.conax.cloud'
+  - 'dplus-northamerica-cloudfront-gcs.prod-vod.h264.io'
+  - 'dplus-northamerica.media-edge.prod-vod.h264.io'
+  # AppleTV
+  - 'hls-amt.itunes.apple.com'
+  - 'hls.itunes.apple.com'
+  - 'np-edge.itunes.apple.com'
+  - 'play-edge.itunes.apple.com'
+  - 'uts-api.itunes.apple.com'
+  # Twitch
+  - '+.live-video.net'
+  # DAZN
+  - '+.d151l6v8er5bdm.cloudfront.net'
+  - '+.d1sgwhnao7452x.cloudfront.net'
+  - '+.dcalivedazn.akamaized.net'
+  - '+.dcblivedazn.akamaized.net'
+  # Spotify
+  - 'audio4-ak-spotify-com.akamaized.net'
+  - 'heads-ak-spotify-com.akamaized.net'
+  - 'spotify.com.edgesuite.net'
+  - 'spotify.map.fastly.net'
+  - 'spotify.map.fastlylb.net'
+  - '+.audio-ak-spotify-com.akamaized.net'
+  - '+.heads4-ak-spotify-com.akamaized.net'
+  - '+.spotify-com.akamaized.net'
+  # TIDAL
+  - '+.tidal-cms.s3.amazonaws.com'

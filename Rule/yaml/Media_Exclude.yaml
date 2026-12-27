@@ -1,0 +1,14 @@
+# Media_Exclude · domain
+# 流媒体合集中的共享云服务和定位域名，排除后继续匹配后续规则。
+# 上游规则来自 blackmatrix7 / ios_rule_script。
+# https://github.com/blackmatrix7/ios_rule_script/blob/0b6897dc17e0c513d25449c935a9694818e32f0c/rule/Clash/GlobalMedia/GlobalMedia_Domain.yaml
+# GPL-2.0 许可见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+payload:
+  - '+.akamaized.net'
+  - '+.amazonaws.co.uk'
+  - '+.amazonaws.com'
+  - '+.bootstrapcdn.com'
+  - '+.challenges.cloudflare.com'
+  - '+.cloudfront.net'
+  - '+.firebaseio.com'
+  - 'gspe1-ssl.ls.apple.com'

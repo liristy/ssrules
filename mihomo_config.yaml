@@ -316,139 +316,30 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalMedia/GlobalMedia.yaml
     path: ./ruleset/GlobalMedia.yaml
-  # 以下补充项来自 blackmatrix7/ios_rule_script，各段注释对应 Clash 下的源目录。
-  # https://github.com/blackmatrix7/ios_rule_script/tree/0b6897dc17e0c513d25449c935a9694818e32f0c/rule/Clash
-  # 许可见 Rule/licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt。上游合集更新后需手动复核补充项。
   Media_Exclude:
-    type: inline
     behavior: domain
-    payload:
-      # 合集里的共享云服务和定位域名继续按后续规则匹配。
-      - '+.akamaized.net'
-      - '+.amazonaws.co.uk'
-      - '+.amazonaws.com'
-      - '+.bootstrapcdn.com'
-      - '+.challenges.cloudflare.com'
-      - '+.cloudfront.net'
-      - '+.firebaseio.com'
-      - 'gspe1-ssl.ls.apple.com'
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/Rule/yaml/Media_Exclude.yaml
+    path: ./ruleset/Media_Exclude.yaml
   Media_Domain:
-    type: inline
     behavior: domain
-    payload:
-      # Netflix
-      - '+.netflixdnstest10.com'
-      # Disney
-      - '+.abcnews.com'
-      - '+.abcnews.edgesuite.net'
-      - '+.disneylandparis.com'
-      - '+.disneyprivacycenter.com'
-      - '+.disneytermsofuse.com'
-      - '+.dlp-media.com'
-      - '+.dssedge.com'
-      - '+.hotstar-cdn.net'
-      - '+.hotstar-labs.com'
-      - '+.hotstar.com'
-      - '+.hotstarext.com'
-      - '+.hsprepack.akamaized.net'
-      - '+.starott.com'
-      - '+.starplus.com'
-      - '+.thewaltdisneycompany.com'
-      # AmazonPrimeVideo
-      - '+.amazonprimevideo.cn'
-      - '+.amazonprimevideo.com.cn'
-      - 'd1v5ir2lpwr8os.cloudfront.net'
-      - 'd22qjgkvxw22r6.cloudfront.net'
-      - 'd25xi40x97liuc.cloudfront.net'
-      - 'd27xxe7juh1us6.cloudfront.net'
-      - 'dmqdd6hw24ucf.cloudfront.net'
-      # HBO
-      - '+.dai3fd1oh325y.cloudfront.net'
-      - '+.hbo.com.c.footprint.net'
-      - '+.hbo.com.edgesuite.net'
-      - '+.hbo.map.fastly.net'
-      - '+.hboasialive.akamaized.net'
-      - '+.hbogoasia.sg'
-      - '+.hbogoasia.tw'
-      - '+.hbogoprod-vod.akamaized.net'
-      - '+.hbomaxdash.s.llnwi.net'
-      - '+.warnermediacdn.com'
-      # UKMedia
-      - '+.bb-static.com'
-      - '+.bbc'
-      - '+.bbc-reporting-api.app'
-      - '+.britbox.co.uk'
-      - '+.britbox.com'
-      - '+.massive-itv.com'
-      - 'itvpnp.live.ott.irdeto.com'
-      - 'itvpnp.stage.ott.irdeto.com'
-      - 'vod-dash-ww-live.akamaized.net'
-      - 'vod-thumb-ww-live.akamaized.net'
-      - 'vs-cmaf-pushb-ww-live.akamaized.net'
-      # DiscoveryPlus
-      - 'discovery-us.conax.cloud'
-      - 'dplus-northamerica-cloudfront-gcs.prod-vod.h264.io'
-      - 'dplus-northamerica.media-edge.prod-vod.h264.io'
-      # AppleTV
-      - 'hls-amt.itunes.apple.com'
-      - 'hls.itunes.apple.com'
-      - 'np-edge.itunes.apple.com'
-      - 'play-edge.itunes.apple.com'
-      - 'uts-api.itunes.apple.com'
-      # Twitch
-      - '+.live-video.net'
-      # DAZN
-      - '+.d151l6v8er5bdm.cloudfront.net'
-      - '+.d1sgwhnao7452x.cloudfront.net'
-      - '+.dcalivedazn.akamaized.net'
-      - '+.dcblivedazn.akamaized.net'
-      # Spotify
-      - 'audio4-ak-spotify-com.akamaized.net'
-      - 'heads-ak-spotify-com.akamaized.net'
-      - 'spotify.com.edgesuite.net'
-      - 'spotify.map.fastly.net'
-      - 'spotify.map.fastlylb.net'
-      - '+.audio-ak-spotify-com.akamaized.net'
-      - '+.heads4-ak-spotify-com.akamaized.net'
-      - '+.spotify-com.akamaized.net'
-      # TIDAL
-      - '+.tidal-cms.s3.amazonaws.com'
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/Rule/yaml/Media_Domain.yaml
+    path: ./ruleset/Media_Domain.yaml
   Media_Client:
-    type: inline
     behavior: classical
-    payload:
-      # Netflix
-      - 'PROCESS-NAME,com.netflix.mediaclient'
-      # Disney
-      - 'PROCESS-NAME,com.disney.datg.videoplatforms.android.abc'
-      - 'PROCESS-NAME,com.disney.disneyplus'
-      # AmazonPrimeVideo
-      - 'PROCESS-NAME,com.amazon.avod.thirdpartyclient'
-      # HBO
-      - 'PROCESS-NAME,com.hbo.hbonow'
-      # USMedia
-      - 'PROCESS-NAME,com.cbs.app'
-      - 'PROCESS-NAME,com.hulu.plus'
-      - 'PROCESS-NAME,com.showtime.standalone'
-      # AppleTV
-      - 'PROCESS-NAME,TV'
-      # Twitch
-      - 'IP-CIDR,103.53.48.0/23'
-      - 'IP-CIDR,185.42.204.0/22'
-      - 'IP-CIDR,192.108.239.0/24'
-      - 'IP-CIDR,192.16.64.0/21'
-      - 'IP-CIDR,199.9.248.0/21'
-      - 'IP-CIDR,23.160.0.0/24'
-      - 'IP-CIDR,45.113.128.0/22'
-      - 'IP-CIDR,52.223.192.0/20'
-      - 'IP-CIDR,52.223.208.0/21'
-      - 'IP-CIDR,52.223.224.0/19'
-      - 'IP-CIDR,99.181.64.0/18'
-      - 'IP-CIDR6,2402:2a80::/32'
-      - 'PROCESS-NAME,tv.twitch.android.app'
-      # Spotify
-      - 'IP-CIDR,104.154.127.126/32'
-      - 'PROCESS-NAME,com.spotify.music'
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/Rule/yaml/Media_Client.yaml
+    path: ./ruleset/Media_Client.yaml
   Google:
     behavior: classical
     interval: 86400
@@ -560,80 +451,14 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Global/Global_Domain.yaml
     path: ./ruleset/Global_Domain.yaml
-  # 保留增量较大或含独立 IP、ASN 的上游集合。
-  GlobalScholar:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalScholar/GlobalScholar.yaml
-    path: ./ruleset/GlobalScholar.yaml
-  Ubuntu:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Ubuntu/Ubuntu.yaml
-    path: ./ruleset/Ubuntu.yaml
-  Telegram:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Telegram/Telegram.yaml
-    path: ./ruleset/Telegram.yaml
-  Twitter:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitter/Twitter.yaml
-    path: ./ruleset/Twitter.yaml
-  Crypto:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Crypto/Crypto.yaml
-    path: ./ruleset/Crypto.yaml
-  # 同一版本的 blackmatrix7 专项规则只补充通用集合未覆盖的条目。
   Service_Delta:
-    type: inline
     behavior: classical
-    payload:
-      # GitLab
-      - 'DOMAIN-SUFFIX,gitter-static.net'
-      - 'DOMAIN-SUFFIX,gitter.im'
-      # Jetbrains
-      - 'DOMAIN-SUFFIX,jetbrains.io'
-      # SublimeText
-      - 'DOMAIN-SUFFIX,packagecontrol.io'
-      - 'DOMAIN-SUFFIX,sublimehq.com'
-      - 'DOMAIN-SUFFIX,sublimemerge.com'
-      # Vercel
-      - 'DOMAIN-SUFFIX,vercel-analytics.com'
-      - 'DOMAIN-SUFFIX,vercel-insights.com'
-      - 'DOMAIN-SUFFIX,vercel.link'
-      # Unity
-      - 'DOMAIN-SUFFIX,unity3dusercontent.com'
-      - 'DOMAIN-SUFFIX,unityedu.com'
-      - 'PROCESS-NAME,UnityHub.exe'
-      # Salesforce
-      - 'DOMAIN-SUFFIX,mulesoft.com'
-      - 'DOMAIN-SUFFIX,sfdcdigital.com'
-      - 'DOMAIN-SUFFIX,tableau.com'
-      - 'DOMAIN-SUFFIX,trailblazer.me'
-      - 'DOMAIN-SUFFIX,trailhead.com'
-      # Mozilla
-      - 'DOMAIN-SUFFIX,mofoprod.net'
-      - 'DOMAIN-SUFFIX,pocket-image-cache.com'
-      # Reddit
-      - 'DOMAIN-SUFFIX,reddituploads.com'
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/Rule/yaml/Service_Delta.yaml
+    path: ./ruleset/Service_Delta.yaml
   ProxyRevise:
     behavior: classical
     interval: 86400
@@ -785,12 +610,7 @@ rules:
   # GlobalMedia 含共享云网段。明确的域名分流优先，即使前序规则已经解析出 IP。
   - RULE-SET,GlobalMedia,Global Media,no-resolve
   - RULE-SET,Global,GLOBAL
-  - RULE-SET,GlobalScholar,GLOBAL
-  - RULE-SET,Ubuntu,GLOBAL
-  - RULE-SET,Telegram,GLOBAL,no-resolve
-  - RULE-SET,Twitter,GLOBAL,no-resolve
-  - RULE-SET,Crypto,GLOBAL
-  - RULE-SET,Service_Delta,GLOBAL
+  - RULE-SET,Service_Delta,GLOBAL,no-resolve
   - RULE-SET,ChinaIP_Extra,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT
