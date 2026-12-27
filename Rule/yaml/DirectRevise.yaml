@@ -1,4 +1,9 @@
 payload:
+  # 仅直连本地代理发现、环境探测和旧版 Windows 联网检测使用的主机。
+  - DOMAIN,wpad.mshome.net
+  - DOMAIN,metadata.google.internal
+  - DOMAIN,www.msftncsi.com
+  - DOMAIN,ipv6.msftncsi.com
   # Steam Cloud storage and GlobalSign certificate checks.
   - DOMAIN,steamcn-sh.oss-cn-shanghai.aliyuncs.com
   - DOMAIN,steamcloud-hkg.oss-accelerate.aliyuncs.com
