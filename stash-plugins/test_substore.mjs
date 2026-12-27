@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 const patch = JSON.parse(fs.readFileSync(0, 'utf8'));
 const code = fs.readFileSync(new URL('../stash_plugins.js', import.meta.url), 'utf8');
 const unifiedCode = fs.readFileSync(new URL('../stash_override.js', import.meta.url), 'utf8');
-const syncStart = '// BEGIN synced full-plugin merger (from stash_plugins.js)\n';
-const syncEnd = '// END synced full-plugin merger\n';
+const syncStart = '// BEGIN synced plugin merger (from stash_plugins.js)\n';
+const syncEnd = '// END synced plugin merger\n';
 const normalizeMerger = code.split('async function operator(input) {')[0]
   .replace(/^\/\/ Sub-Store 文件处理脚本：[^\n]*\n\/\/ 生成订阅时读取[^\n]*\n/, '')
   .trimEnd()
-  .replace('async function main(config) {', 'async function stashMergeAllPlugins(config) {');
+  .replace('async function main(config) {', 'async function stashMergePlugins(config) {');
 assert.ok(unifiedCode.includes(syncStart) && unifiedCode.includes(syncEnd), 'unified script merger markers missing');
 assert.equal(unifiedCode.split(syncStart)[1].split(syncEnd)[0].trimEnd(), normalizeMerger,
   'stash_override.js inline merger must stay in sync with stash_plugins.js');
@@ -62,7 +62,7 @@ assert.deepEqual(merged['script-providers'][providerName], customProvider);
 assert.deepEqual(merged.http.script.at(-1), customScript);
 for (const script of merged.http.script.slice(0, -1)) {
   const original = patch.http.script.find(row => row.type === script.type && row.match === script.match);
-  assert.equal(script.name, original.name === providerName ? providerName + '（广告净化）' : original.name);
+  assert.equal(script.name, original.name === providerName ? providerName + '（功能增强）' : original.name);
   assert.ok(merged['script-providers'][script.name]);
 }
 assert.equal(merged.desc, undefined);
@@ -77,34 +77,21 @@ const sameProvider = {...clean, 'script-providers': patch['script-providers']};
 const sameMerged = await context.main(sameProvider);
 assert.deepEqual(JSON.parse(JSON.stringify(sameMerged['script-providers'])), patch['script-providers'], 'identical providers must reuse names');
 const occupied = {...base, 'script-providers': {
-  ...base['script-providers'], [providerName + '（广告净化）']: customProvider,
+  ...base['script-providers'], [providerName + '（功能增强）']: customProvider,
 }};
 const occupiedMerged = await context.main(occupied);
-assert.ok(occupiedMerged.http.script.some(row => row.name === providerName + '（广告净化 2）'));
+assert.ok(occupiedMerged.http.script.some(row => row.name === providerName + '（功能增强 2）'));
 assert.deepEqual(JSON.parse(JSON.stringify(await context.main(occupiedMerged))), JSON.parse(JSON.stringify(occupiedMerged)), 'collision suffix must remain stable');
-// A cached old override must get readable names just by updating stash_plugins.js.
-for (const prefix of ['loon-', 'ssrules-loon-']) {
-  const legacyName = prefix + 'Weibo_remove_ads-dc0eef05';
-  const legacyProvider = {url: 'https://raw.githubusercontent.com/liristy/ssrules/main/stash-plugins/runtime/loon-Weibo_remove_ads-dc0eef05-4cda91c9eed0.js', interval: 86400};
-  const legacyPatch = {
-    rules: patch.rules,
-    http: {script: [{name: legacyName, type: 'response', match: '^https://sdkapp.example/'}]},
-    'script-providers': {[legacyName]: legacyProvider},
-  };
-  downloaded = JSON.stringify(legacyPatch);
-  const legacyMerged = JSON.parse(JSON.stringify(await context.main(clean)));
-  assert.equal(legacyMerged.http.script[0].name, '微博开屏广告');
-  assert.deepEqual(legacyMerged['script-providers']['微博开屏广告'], legacyProvider, 'renaming must preserve the working URL');
-  assert.deepEqual(JSON.parse(JSON.stringify(await context.main(legacyMerged))), legacyMerged);
-  const collisionBase = {...clean, 'script-providers': {'微博开屏广告': customProvider}};
-  const collisionMerged = await context.main(collisionBase);
-  assert.equal(collisionMerged.http.script[0].name, '微博开屏广告（广告净化）');
-  assert.deepEqual(JSON.parse(JSON.stringify(collisionMerged['script-providers']['微博开屏广告'])), customProvider);
-}
-assert.equal(context.stashAdsScriptName('loon-UnknownApp-1234abcd'), 'UnknownApp');
-assert.equal(context.stashAdsScriptName('自定义脚本'), '自定义脚本');
-// Exercise the actual two-script pipeline: main routing owns QUIC, and even a
-// cached advertising override must not prepend its historical QUIC rules.
+// Old cached bundles must never reintroduce ad scripts or rules.
+downloaded = JSON.stringify({...patch, name: '广告净化', rules: ['DOMAIN,old.example,REJECT']});
+await assert.rejects(context.operator(input), /覆写版本不匹配/);
+assert.equal(input.$content, once);
+assert.equal(patch.name, 'Stash 功能增强');
+assert.equal(patch.http.script.length, 2);
+assert.ok(patch.http.script.every(item => item.name.startsWith('Apple天气增强')));
+assert.ok(patch.rules.includes('DOMAIN-KEYWORD,httpdns,REJECT'));
+assert.equal(patch.http['url-rewrite'].filter(r => r.endsWith(' 307')).length, 2);
+// The converter owns global QUIC placement even if a cached patch repeats it.
 const legacyQuic = ['PROTOCOL,QUIC,REJECT,no-track', 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT,no-track'];
 const previousScopedQuic = [
   'AND,((PROTOCOL,QUIC),(NOT,((GEOIP,CN)))),REJECT,no-track',
@@ -136,7 +123,7 @@ for (const cached of [patch, ...[legacyQuic, previousScopedQuic].map(rules => ({
 }
 
 // The dev stash_override.js must be a complete ONE-SCRIPT pipeline. It
-// converts the Mihomo base config, then imports the entire (unfiltered) patch.
+// converts the Mihomo base config, then imports the three selected plugins.
 downloaded = JSON.stringify(patch);
 const unifiedBase = {...clean, rules: [...legacyQuic, ...routes]};
 const unifiedInput = {$content: JSON.stringify(unifiedBase), $files: ['untouched']};
@@ -173,4 +160,4 @@ await assert.rejects(context.operator(input));
 assert.equal(input.$content, once);
 await assert.rejects(context.operator([]));
 console.log('Sub-Store merge OK: readable names retained, collisions resolved, original settings/certificate preserved, rules ordered, duplicates removed, failed downloads leave input unchanged.');
-console.log('Unified stash_override.js verified: full plugin import, one-script/two-script parity, idempotence, URL sync and fail-safe behavior.');
+console.log('Unified stash_override.js verified: three-plugin import, one-script/two-script parity, idempotence, URL sync and fail-safe behavior.');

@@ -9,8 +9,7 @@ on:
       - 'stash_plugins.js'
       - 'stash-plugins/*.py'
       - 'stash-plugins/*.mjs'
-      - 'stash-plugins/focus-policy.json'
-      - 'stash-plugins/extra-plugins.json'
+      - 'loon_config.conf'
       - 'stash-plugins/requirements.txt'
   schedule:
     # UTC 00:23 = 北京时间每天 08:23
@@ -69,7 +68,7 @@ jobs:
 
       - name: Verify hand-maintained configuration was not changed
         run: |
-          if ! git diff --quiet -- loon_config.conf mihomo_config.yaml stash_override.js stash_plugins.js Rule stash-plugins/build.py stash-plugins/fetch_dependencies.py stash-plugins/focus.py stash-plugins/focus-policy.json stash-plugins/extra-plugins.json; then
+          if ! git diff --quiet -- loon_config.conf mihomo_config.yaml stash_override.js stash_plugins.js Rule stash-plugins/build.py stash-plugins/fetch_dependencies.py; then
             echo 'Build unexpectedly modified hand-maintained configuration or code.' >&2
             exit 1
           fi

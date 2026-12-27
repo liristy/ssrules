@@ -3,7 +3,6 @@ import unittest
 from unittest.mock import patch
 
 from build import Builder
-from focus import keep_entry
 
 
 class RewriteScopeTests(unittest.TestCase):
@@ -11,7 +10,7 @@ class RewriteScopeTests(unittest.TestCase):
 
     def builder(self):
         builder = Builder()
-        builder.source = 'Remove_ads_by_keli.lpx'
+        builder.source = 'Block_HTTPDNS.lpx'
         builder.line = 42
         return builder
 
@@ -23,13 +22,11 @@ class RewriteScopeTests(unittest.TestCase):
         builder.rewrite(self.conditional())
         row = builder.data['http']['url-rewrite'][0]
         self.assertEqual(row, '(?i)' + self.pattern + ' - reject-dict')
-        self.assertTrue(keep_entry('url-rewrite', row, builder.source))
 
     def test_selected_conditional_still_fails(self):
         builder = self.builder()
-        with patch.dict('build.POLICY', {builder.source: {'rewrite': [self.pattern]}}):
-            with self.assertRaisesRegex(ValueError, 'Remove_ads_by_keli.lpx:42'):
-                builder.rewrite(self.conditional().replace('reject_dict(200)', 'future_action()'))
+        with self.assertRaisesRegex(ValueError, 'Block_HTTPDNS.lpx:42'):
+            builder.rewrite(self.conditional().replace('reject_dict(200)', 'future_action()'))
 
     def test_redirect_preserves_status_target_and_case_insensitivity(self):
         builder = self.builder()
@@ -157,7 +154,6 @@ class RewriteScopeTests(unittest.TestCase):
         mock = builder.data['http']['mock'][0]
         self.assertEqual(mock['status-code'], 200)
         self.assertEqual(json.loads(mock['text'])['data']['keep_ids'], [])
-        self.assertTrue(keep_entry('mock', mock, builder.source))
         import re
         self.assertIsNotNone(re.search(mock['match'], 'https://app.bilibili.com/x/v2/splash/list?appkey=1'))
         self.assertIsNone(re.search(mock['match'], 'https://app.bilibili.com/x/v2/splash/brand/list?appkey=1'))

@@ -28,7 +28,7 @@ class WorkflowTests(unittest.TestCase):
                           *['stash-plugins/' + name + '.json' for name in
                             ['dependencies', 'refresh', 'report', 'locations']]]
         self.manual = ['README.md', 'stash_override.js', 'stash_plugins.js',
-                       'stash-plugins/README.md', 'stash-plugins/focus-policy.json']
+                       'stash-plugins/README.md', 'stash-plugins/fetch_dependencies.py']
         for name in self.generated + self.manual:
             self.write(name, 'original\n')
         self.git('init', '-q')
@@ -70,7 +70,7 @@ class WorkflowTests(unittest.TestCase):
             return subprocess.run([self.bash, '-e', '-c', script], cwd=self.root, capture_output=True)
         self.write('stash_plugins.stoverride', 'generated update\n')
         self.assertEqual(run_guard().returncode, 0)
-        for name in ['stash_override.js', 'stash_plugins.js', 'stash-plugins/focus-policy.json']:
+        for name in ['stash_override.js', 'stash_plugins.js', 'stash-plugins/fetch_dependencies.py']:
             with self.subTest(path=name):
                 self.write(name, 'unexpected change\n')
                 self.assertNotEqual(run_guard().returncode, 0)

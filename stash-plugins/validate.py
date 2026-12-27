@@ -5,12 +5,9 @@ from pathlib import Path
 import re
 import subprocess
 import yaml
-import jq
 from build import (Builder, LEGACY_QUIC_RULES, requires_quic, sections, RUNTIME_URL,
-                   MAX_BODY_BYTES, NATIVE_HTTP_SECTIONS, STASH_JSON_DEL_MAX_PATHS,
-                   STASH_NATIVE_JSON_PATH)
-from fetch_dependencies import selected_plugins, extra_plugins
-from focus import keep_entry, ZHIHU_SPLASH
+                   MAX_BODY_BYTES, NATIVE_HTTP_SECTIONS)
+from fetch_dependencies import selected_plugins
 
 ROOT = Path(__file__).resolve().parent
 core_path = ROOT.parent / 'stash_plugins.stoverride'
@@ -22,37 +19,38 @@ config_text = (ROOT.parent / 'loon_config.conf').read_text(encoding='utf-8-sig')
 assert report['counts']['plugins'] == len(selected_plugins(config_text))
 assert report['counts']['rules'] == len(core['rules'])
 assert report['source_counts']['rules'] == len(data['rules'])
-assert report['profile'] == 'all-enabled'
-approved_excerpts = {entry['file'] for entry in extra_plugins()}
-assert not any(item['file'] == 'blockAds.plugin' or ('/fmz200/' in item['url'] and item['file'] not in approved_excerpts) for item in report['sources'])
-assert any(item['file'] == 'Bilibili_remove_ads.lpx' for item in report['sources'])
-assert not any(item['file'] == 'Bilibili_splash.lpx' for item in report['sources'])
-assert not any('/fmz200/' in url for url in json.loads((ROOT / 'dependencies.json').read_text(encoding='utf-8')))
-assert set(core['http']) <= {'mitm', 'script', *NATIVE_HTTP_SECTIONS}
+assert report['profile'] == 'weather-google-httpdns'
+assert core['name'] == 'Stash 功能增强'
+expected = {'Block_HTTPDNS.lpx', 'Google.lpx', 'AppleWeatherEnhancer.lpx'}
+assert {row['file'] for row in report['sources']} == expected
+assert {f.name for f in (ROOT / 'sources').glob('*.lpx')} == expected
+assert all(loc.rsplit(':', 1)[0] in expected for rows in locations.values() for loc in rows)
+assert set(core['http']) == {'mitm', 'url-rewrite', 'script'}
+
 def selected(section):
     rows = data['rules'] if section == 'rules' else data['http'][section]
-    return [row for row, loc in zip(rows, locations.get(section, []))
-            if keep_entry(section, row, loc.rsplit(':', 1)[0])]
+    assert len(rows) == len(locations.get(section, [])), section
+    return rows
 
 assert core['rules'] == selected('rules')
 for key in NATIVE_HTTP_SECTIONS:
     assert core['http'].get(key, []) == selected(key), key
     assert report['counts'].get(key, 0) == len(core['http'].get(key, []))
-# Full dev build must include every successfully converted rule and HTTP entry.
-assert len(core['rules']) == report['source_counts']['rules']
-assert len(core['http'].get('url-rewrite', [])) == report['source_counts']['url-rewrite']
-assert len(core['http'].get('body-rewrite', [])) == report['source_counts']['body-rewrite']
-assert len(core['http'].get('script', [])) == report['source_counts']['script']
-assert len(core['http']['script']) > 30, 'Full script entries were accidentally filtered'
-assert len(core['http']['url-rewrite']) > 100, 'Full URL rewrites were accidentally filtered'
-assert len(core['http']['body-rewrite']) > 20, 'Full body rewrites were accidentally filtered'
-assert 'weatherkit.apple.com' in core['http']['mitm']
-assert 'DOMAIN-KEYWORD,apimg.qunliao.info,REJECT' in core['rules']
-assert 'app.bilibili.com' in core['http']['mitm']
+assert {'DOMAIN-KEYWORD,httpdns,REJECT','DOMAIN-KEYWORD,httpsdns,REJECT'} <= set(core['rules'])
+assert any('IP-ASN,714,' in r and 'PROTOCOL,QUIC' in r for r in core['rules'])
+assert any('httpdns' in row and row.endswith(' - reject') for row in core['http']['url-rewrite'])
+redirects = [row for row in core['http']['url-rewrite'] if row.endswith(' 307')]
+assert len(redirects) == 2
+for source, target in [('https://www.google.cn/', 'https://www.google.com'),
+                       ('https://maps.google.cn/', 'https://maps.google.com')]:
+    assert any(re.search(row.split()[0], source) and row.split()[1] == target for row in redirects)
+assert {'weatherkit.apple.com', 'www.google.cn'} <= set(core['http']['mitm'])
+assert core['http']['mitm'] == data['http']['mitm']
+assert sum(loc.startswith('Block_HTTPDNS.lpx:') for loc in locations['url-rewrite']) >= 6
+assert {loc.split(':')[0] for loc in locations['script']} == {'AppleWeatherEnhancer.lpx'}
+assert {loc.split(':')[0] for loc in locations['url-rewrite']} == {'Block_HTTPDNS.lpx', 'Google.lpx'}
+assert not {'app.bilibili.com', 'api.weibo.cn', 'www.youtube.com'} & set(core['http']['mitm'])
 assert not set(LEGACY_QUIC_RULES) & set(core['rules'])
-# Application-specific QUIC matching may exist; only the legacy unscoped QUIC rules are excluded.
-assert not set(LEGACY_QUIC_RULES) & set(core['rules'])
-assert core_path.stat().st_size < 3_000_000
 
 exclusions = []
 for _, line in sections(config_text).get('mitm', []):
@@ -64,7 +62,6 @@ assert core['http']['mitm'][:len(exclusions)] == exclusions
 assert 'ca' not in data['http'] and 'ca-passphrase' not in data['http']
 assert 'proxy-groups' not in data and 'dns' not in data
 assert not any(rule.startswith(('MATCH,', 'FINAL,')) for rule in data['rules'])
-assert not set(LEGACY_QUIC_RULES) & set(data['rules'])
 assert not set(LEGACY_QUIC_RULES) & set(data['rules'])
 # A DIRECT exception must survive before a broader blocking rule. Conversely,
 # a later exception already hidden by that blocking rule must not change routing.
@@ -115,54 +112,16 @@ for mock in data['http']['mock']:
         base64.b64decode(mock['base64'], validate=True)
     elif mock.get('headers', {}).get('Content-Type') == 'application/json':
         json.loads(mock['text'])
-expressions = []
-for rule in data['http']['body-rewrite']:
-    _, action, expression = rule.split(maxsplit=2)
-    if action.endswith('-jq'):
-        expressions.append(expression)
-        jq.compile(expression)
-# Exercise a real BaiduNetDisk rewrite rather than only compiling jq syntax.
-baidu = next(x for x in expressions if x.startswith('.data.data |= map'))
-before = {'data': {'data': [{'type': 'novel'}, {'type': 'file'}, {'type': 'shortplay'}]}}
-assert jq.compile(baidu).input(before).first() == {'data': {'data': [{'type': 'file'}]}}
-# Regression for Stash rejecting an Amap response-json-del expression
-# that contained data.920bestwishes (a digit-prefixed key) plus 38 other
-# paths. Ensure native JSON paths stay small and parseable.
-for row in core['http'].get('body-rewrite', []):
-    if ' response-json-del ' in row or ' request-json-del ' in row:
-        matched = re.search(r' (?:request|response)-json-del (.*)$', row)
-        assert matched, row
-        paths = matched.group(1).split()
-        assert 1 <= len(paths) <= STASH_JSON_DEL_MAX_PATHS, row
-        assert all(STASH_NATIVE_JSON_PATH.fullmatch(path) for path in paths), row
-        assert not any(path.startswith('$.') for path in paths), row
-assert any(' response-jq del(.data["920bestwishes"])' in row
-           for row in core['http']['body-rewrite']), 'Amap numeric JSON key must be jq escaped'
-assert any(' response-json-del data.shadingWords' in row
-           for row in core['http']['body-rewrite']), 'Loon JSONPath root must be normalized'
-assert not any('data.920bestwishes' in row for row in core['http']['body-rewrite'])
-for section, rows in data['http'].items():
-    if isinstance(rows, list):
-        assert len(rows) == len({json.dumps(row, sort_keys=True) for row in rows}), section
-assert any('response-jq .data.data |= map' in row for row in data['http']['body-rewrite'])
-youtube = next(row for row in data['http']['script'] if 'YouTube_remove_ads_response' in row['name'])
-assert json.loads(youtube['argument'])['captionLang'] == 'off'
-assert youtube['binary-mode'] is True
-weather = next(row for row in data['http']['script'] if 'weatherkit' in row['match'])
-assert 'Weather.Provider=ColorfulClouds' in weather['argument']
+assert all('Weather.Provider=ColorfulClouds' in row['argument'] for row in data['http']['script'])
 assert '-weather-data.apple.com' in data['http']['mitm']
-assert 'weatherkit.apple.com' in data['http']['mitm']
-assert 'api.xiachufang.com' in data['http']['mitm']
-assert report['addons'] == []
 providers = core['script-providers']
 scripts = core['http']['script']
 assert report['counts']['script'] == len(scripts)
 assert report['counts']['providers'] == len(providers)
 assert 0 < len(scripts) <= 1024
 assert set(providers) == {entry['name'] for entry in scripts}
-# Full mode keeps internal page handlers and expanded script bindings.
-assert len(core['http'].get('body-rewrite', [])) == report['source_counts']['body-rewrite']
-assert any('虎扑' in name for name in providers)
+assert len(scripts) == 2 and all(name.startswith('Apple天气增强') for name in providers)
+assert len({provider['url'] for provider in providers.values()}) == 1
 assert sum('weatherkit' in row['match'] for row in scripts) == 2
 assert all(not name.startswith(('loon-', 'ssrules-')) for name in providers)
 for entry in scripts:
@@ -187,7 +146,4 @@ assert len(scripts) == len({script_identity(row) for row in scripts})
 (ROOT / 'validation-input.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
 subprocess.run(['node', str(ROOT / 'validate.mjs')], check=True)
 subprocess.run(['node', str(ROOT / 'test_substore.mjs')], input=json.dumps(core, ensure_ascii=False), encoding='utf-8', check=True)
-print('YAML, regex, references, mock responses, arguments, exclusions and deduplication OK.')
-print(f'jq syntax OK: {len(expressions)} expressions; BaiduNetDisk filtering fixture OK.')
-print('Deduplication preserves first-match routing, DIRECT exceptions, OR/NOT conditions and no-resolve behavior.')
-print('Full dev override: all selected-source rewrites, body modifications, scripts and relevant MITM hosts retained; size limits and remote providers verified.')
+print('HTTPDNS, Google redirects, WeatherKit, MITM exclusions, rule ordering and runtime integrity OK.')

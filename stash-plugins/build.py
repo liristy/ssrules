@@ -10,8 +10,7 @@ from pathlib import Path
 import re
 import urllib.parse
 import yaml
-from fetch_dependencies import selected_plugins, excluded_plugin
-from focus import PROFILE, keep_entry, trim_script, POLICY, ZHIHU_COMMERCIAL, ZHIHU_SPLASH, splash_pattern
+from fetch_dependencies import selected_plugins
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
@@ -243,8 +242,8 @@ class Builder:
     def __init__(self):
         self.dependencies = json.loads((ROOT / 'dependencies.json').read_text(encoding='utf-8'))
         self.data = {
-            'name': '广告净化',
-            'desc': '应用去广告、隐私拦截与天气增强。',
+            'name': 'Stash 功能增强',
+            'desc': '苹果天气增强、Google 跳转与 HTTPDNS 拦截。',
             'date': '2026-09-16',
             'rules': [],
             'http': {'force-http-engine': ['*:80'], 'mitm': [], 'url-rewrite': [], 'header-rewrite': [], 'body-rewrite': [], 'mock': [], 'script': []},
@@ -259,7 +258,6 @@ class Builder:
         self.source = ''
         self.line = 0
         self.shadowed_rules = []
-        self.plugin_entries = {}
         self.plugin_names = {}
         self.script_labels = {}
 
@@ -310,11 +308,6 @@ class Builder:
         self.locations['rules'] = locations
 
     def add(self, section, entry):
-        # Capture independently: a later optional addon must not lose entries
-        # just because another addon contains the same rule.
-        entries = self.plugin_entries.setdefault(self.source, {}).setdefault(section, [])
-        if entry not in entries:
-            entries.append(entry)
         key = json.dumps(entry, sort_keys=True, ensure_ascii=False)
         seen = self.seen.setdefault(section, set())
         if key in seen:
@@ -330,55 +323,19 @@ class Builder:
         full = self.data
         # Build-time validation only. This file is ignored by Git and never imported.
         (ROOT / 'validation-input.json').write_text(json.dumps(full, ensure_ascii=False), encoding='utf-8')
-        selected = {}
-        for filename, expected in (POLICY if PROFILE != 'all-enabled' else {}).items():
-            entries = self.plugin_entries.get(filename)
-            if entries is None:
-                continue  # Source plugin disabled by the user's Loon config.
-            for kind, patterns in expected.items():
-                keys = ('script',) if kind == 'script' else NATIVE_HTTP_SECTIONS
-                available = {(row['match'] if isinstance(row, dict) else row.split()[0]).removeprefix('(?i)')
-                             for key in keys for row in entries.get(key, [])}
-                missing = set(patterns) - available
-                if missing:
-                    raise ValueError(f'Selected upstream endpoints changed in {filename}: {sorted(missing)}')
-        for section in ('rules', *NATIVE_HTTP_SECTIONS, 'script'):
-            rows = full['rules'] if section == 'rules' else full['http'][section]
-            selected[section] = [entry for entry, loc in zip(rows, self.locations.get(section, []))
-                                 if keep_entry(section, entry, loc.rsplit(':', 1)[0])]
-        # Full import must preserve every upstream MITM hostname, including
-        # wildcards and endpoints without an exact URL match in the converter.
-        hosts = list(full['http']['mitm']) if PROFILE == 'all-enabled' else [
-            host for host in full['http']['mitm'] if host.startswith('-')
-        ]
-        if PROFILE != 'all-enabled':
-            for filename, entries in self.plugin_entries.items():
-                focused = {key: [row for row in value if keep_entry(key, row, filename)]
-                           for key, value in entries.items() if key != 'mitm'}
-                focused['mitm'] = entries.get('mitm', [])
-                patterns = [row['match'] if isinstance(row, dict) else row.split()[0]
-                            for key in (*NATIVE_HTTP_SECTIONS, 'script') for row in focused.get(key, [])]
-                if not patterns:
-                    continue
-                resolved = [literal_url_hosts(pattern) for pattern in patterns]
-                narrowed = sorted({host for group in resolved for host in group}) if all(group is not None for group in resolved) else narrow_mitm(focused)
-                hosts.extend(narrowed)
-                if narrowed != entries.get('mitm', []):
-                    self.notes.append({'source': filename, 'message': '按保留的 HTTP 接口重新生成 MITM 列表。', 'before': entries['mitm'], 'after': narrowed})
         core = {
-            'name': '广告净化',
-            'desc': '已启用插件的完整去广告、请求重写、脚本及天气增强（dev）。',
+            'name': full['name'],
+            'desc': full['desc'],
             'date': full['date'],
-            'rules': selected['rules'],
+            'rules': full['rules'],
             'http': {
-                'mitm': list(dict.fromkeys(hosts)),
-                **{key: selected[key] for key in NATIVE_HTTP_SECTIONS if selected[key]},
-                'script': [dict(entry) for entry in selected['script']],
+                'mitm': full['http']['mitm'],
+                **{k: full['http'][k] for k in NATIVE_HTTP_SECTIONS if full['http'][k]},
+                'script': [dict(entry) for entry in full['http']['script']],
             },
             'script-providers': {},
         }
         runtime_files = {}
-        addon_dir = ROOT / 'addons'
         for entry in core['http']['script']:
             entry['timeout'] = min(entry.get('timeout', 10), 10)
             if entry.get('require-body'):
@@ -401,15 +358,6 @@ class Builder:
         runtime_dir.mkdir(exist_ok=True)
         for name, payload in runtime_files.items():
             (runtime_dir / name).write_text(payload, encoding='utf-8', newline='\n')
-        # Remove only files identified as generated by the previous build report.
-        previous_report = ROOT / 'report.json'
-        previous = json.loads(previous_report.read_text(encoding='utf-8')) if previous_report.exists() else {}
-        for item in previous.get('addons', []):
-            old = (ROOT / item['file']).resolve()
-            if old.parent != addon_dir.resolve():
-                raise ValueError('Invalid generated addon path')
-            old.unlink(missing_ok=True)
-        # Versioned runtime scripts are retained for clients using older overrides.
         self.data = core
 
     def provider(self, url):
@@ -420,7 +368,6 @@ class Builder:
         providers = self.data['script-providers']
         if name not in providers:
             script = (ROOT / entry['file']).read_text(encoding='utf-8-sig')
-            script = trim_script(url, script)
             # Surge's abort result is not a Stash response field.
             script = script.replace('$done({abort:!0})', '$done()')
             prefix = '// Original source: ' + url + '\n'
@@ -454,7 +401,6 @@ class Builder:
         if enabled.startswith('{'):
             key = enabled.strip('{}')
             if key not in self.defaults:
-                # Upstream blockAds references an undeclared optimizeRequest switch.
                 self.note('未声明的脚本开关 ' + key + ' 按启用处理；参数交给脚本内置默认值。')
             enabled = self.defaults.get(key, True)
         if enabled in (False, 'false'):
@@ -508,10 +454,6 @@ class Builder:
             if not conditional:
                 raise ValueError(f'Ambiguous conditional rewrite at {self.source}:{self.line}: {line}')
             kind, pattern, flags, action = conditional.groups()
-            pattern = splash_pattern(self.source, pattern)
-            selected_pattern = ZHIHU_SPLASH if PROFILE != 'all-enabled' and self.source == 'Zhihu_remove_ads.lpx' and pattern == ZHIHU_COMMERCIAL else pattern
-            selected_kind = 'script' if action.startswith('script(') else 'rewrite'
-            selected = PROFILE == 'all-enabled' or selected_pattern in POLICY.get(self.source, {}).get(selected_kind, [])
             if flags not in ('', 'i'):
                 raise ValueError(f'Unsupported regex flags at {self.source}:{self.line}: {flags}')
             target = ('(?i)' if flags == 'i' else '') + pattern
@@ -645,9 +587,6 @@ class Builder:
                     self.add('mock', {'match': target, 'status-code': status, 'text': body,
                                       'headers': {'Content-Type': 'application/json' if mock[1] == 'json' else 'text/plain; charset=utf-8'}})
                 return
-            if not selected:
-                self.note('跳过未纳入发布范围的上游条件重写：' + pattern)
-                return
             raise ValueError(f'Unsupported selected conditional rewrite at {self.source}:{self.line}: {line}')
         if r'res\.kfc\.com.\cn' in line:
             line = line.replace(r'res\.kfc\.com.\cn', r'res\.kfc\.com\.cn')
@@ -658,10 +597,6 @@ class Builder:
                 line += ', requires-body=true'
             return self.script(line)
         pattern, action, *tail = line.split(maxsplit=2)
-        pattern = splash_pattern(self.source, pattern)
-        if PROFILE != 'all-enabled' and self.source == 'Zhihu_remove_ads.lpx' and pattern.removeprefix('(?i)') == ZHIHU_COMMERCIAL:
-            pattern = ('(?i)' if pattern.startswith('(?i)') else '') + ZHIHU_SPLASH
-            self.note('知乎商业接口仅保留 launch_v2 / real_time_launch_v2 开屏拦截。')
         rest = tail[0] if tail else ''
         if action == '-':
             action, rest = rest, ''
@@ -710,18 +645,9 @@ class Builder:
                 entry['headers'] = {'Content-Type': 'application/json' if 'data-type=json' in rest else 'text/plain; charset=utf-8'}
             self.add('mock', entry)
         else:
-            if not keep_entry('url-rewrite', pattern, self.source):
-                self.note('跳过未纳入发布范围的未知上游重写：' + line)
-                return
             raise ValueError(f'Unrecognized selected rewrite at {self.source}:{self.line}: {line}')
 
     def build(self):
-        self.source = 'user:QUIC'
-        # Consolidate upstream QUIC blocks with temporary sentinels, then remove
-        # them: the main config transformer now owns QUIC routing and ordering.
-        if PROFILE != 'all-enabled':
-            for self.line, rule in enumerate(LEGACY_QUIC_RULES, 1):
-                self.add('rules', rule)
         config_text = (PROJECT / 'loon_config.conf').read_text(encoding='utf-8-sig')
         config = sections(config_text)
         plugins = selected_plugins(config_text)
@@ -739,8 +665,6 @@ class Builder:
             for self.line, line in parts.get('argument', []):
                 key, choices = line.split('=', 1)
                 self.defaults[key.strip()] = scalar(choices.split(',')[1])
-            if filename == 'YouTube_remove_ads.lpx':
-                self.defaults['captionLang'] = 'off'
             for section, rows in parts.items():
                 for self.line, line in rows:
                     if section == 'argument':
@@ -767,17 +691,11 @@ class Builder:
                     else:
                         raise ValueError('Unrecognized section: ' + section)
         self.deduplicate_rules()
-        # Advertising overrides must not prepend QUIC blocks to the main routes.
-        if PROFILE != 'all-enabled':
-            self.data['rules'] = self.data['rules'][len(LEGACY_QUIC_RULES):]
-            self.locations['rules'] = self.locations['rules'][len(LEGACY_QUIC_RULES):]
-        else:
-            # Import app-specific QUIC filters verbatim, but avoid re-adding the
-            # two legacy global rules managed by stash_override.js.
-            paired = [(rule, source) for rule, source in zip(self.data['rules'], self.locations['rules'])
-                      if rule not in LEGACY_QUIC_RULES]
-            self.data['rules'] = [rule for rule, _ in paired]
-            self.locations['rules'] = [source for _, source in paired]
+        # The main converter positions global QUIC rules. Keep Apple-specific filters.
+        paired = [(rule, source) for rule, source in zip(self.data['rules'], self.locations['rules'])
+                  if rule not in LEGACY_QUIC_RULES]
+        self.data['rules'] = [rule for rule, _ in paired]
+        self.locations['rules'] = [source for _, source in paired]
         # Keep the user's existing Loon MITM exclusions before positive hosts.
         exclusions = []
         for _, line in config.get('mitm', []):
@@ -788,16 +706,20 @@ class Builder:
         source_counts = {'plugins': len(self.sources), 'rules': len(self.data['rules']), 'providers': len(self.data['script-providers']), **{k:len(v) for k,v in self.data['http'].items()}}
         self.export_combined()
         counts = {'plugins': len(self.sources), 'rules': len(self.data['rules']), 'providers': len(self.data['script-providers']), **{key: len(value) for key, value in self.data['http'].items()}}
-        excluded = [line.split(',', 1)[0].strip() for _, line in config.get('plugin', []) if excluded_plugin(line.split(',', 1)[0].strip())]
-        report = {'date': self.data['date'], 'profile': PROFILE, 'counts': counts, 'source_counts': source_counts, 'addons': [], 'excluded_plugins': excluded, 'duplicates_removed': dict(self.duplicates), 'shadowed_rules_removed': self.shadowed_rules, 'sources': self.sources, 'adjustments': self.notes}
-        (ROOT / 'report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding='utf-8')
+        report = {
+            'date': self.data['date'], 'profile': 'weather-google-httpdns',
+            'counts': counts, 'source_counts': source_counts,
+            'duplicates_removed': dict(self.duplicates), 'shadowed_rules_removed': self.shadowed_rules,
+            'sources': self.sources, 'adjustments': self.notes,
+        }
+        (ROOT / 'report.json').write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding='utf-8', newline='\n')
         (ROOT / 'locations.json').write_text(json.dumps(self.locations, ensure_ascii=False), encoding='utf-8')
-        header = '# 自动生成：python stash-plugins/build.py\n# 拦截、重写和脚本已合并；只需导入此覆写，脚本代码通过远程地址加载。\n# HTTPS 重写需要启用 MITM 并信任自己的证书；请停用旧版及独立增强覆写后替换。\n'
+        header = '# 自动生成：python stash-plugins/build.py\n# 仅含苹果天气增强、Google 跳转和 HTTPDNS 拦截。\n# HTTPS 重写需要启用 MITM 并信任自己的证书；请停用旧版及独立增强覆写后替换。\n'
         output = header + yaml.dump(self.data, Dumper=Dumper, allow_unicode=True, sort_keys=False, width=120)
         assert yaml.safe_load(output) == self.data
         assert len(output.encode()) < 3_000_000, 'Core override exceeded full-import safety limit'
         assert not re.search(r'\{(?:\w+_enable|Weather\.Provider)\}', output)
-        OUTPUT.write_text(output, encoding='utf-8')
+        OUTPUT.write_text(output, encoding='utf-8', newline='\n')
         print(json.dumps(counts, ensure_ascii=False))
         print('Bytes:', OUTPUT.stat().st_size)
 

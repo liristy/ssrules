@@ -1,4 +1,4 @@
-"""Refresh enabled Loon plugins and their complete dependency graph.
+"""Refresh the three Stash plugins and their complete dependency graph.
 
 --refresh downloads every resource; failed batches never replace snapshots.
 """
@@ -21,94 +21,27 @@ FIXED = {
 }
 
 
-def extra_plugins(root=ROOT):
-    path = root / 'extra-plugins.json'
-    entries = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
-    for entry in entries:
-        filename = entry['file']
-        if Path(filename).name != filename or not filename.endswith('.lpx'):
-            raise ValueError('Invalid extra plugin filename: ' + filename)
-    return entries
+# Stash shares the Loon source URLs, but never inherits the rest of its plugins.
+STASH_PLUGINS = (
+    'https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx',
+    'https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx',
+    'https://kelee.one/Tool/Loon/Lpx/Google.lpx',
+)
 
 
-def selected_plugins(config, root=ROOT):
-    entries = enabled_plugins(config) + [(entry['url'], entry['file']) for entry in extra_plugins(root)]
-    if len({name for _, name in entries}) != len(entries):
-        raise ValueError('Duplicate selected plugin filename')
-    return entries
-
-
-def entry_pattern(section, line):
-    if line.startswith(('request if ', 'response if ')):
-        match = re.fullmatch(r'(?:request|response) if \$\{url\} ~= /((?:\\.|[^/])*)/[a-z]* then .+', line)
-        if not match:
-            raise ValueError('Unrecognized conditional source entry: ' + line)
-        return match[1]
-    return re.sub(r'\s*,\s*', ',', line) if section == 'rule' else line.split()[1 if section == 'script' else 0]
-
-
-def extract_plugin(text, entry):
-    """Persist only explicitly selected entries from a large aggregate."""
-    available, section = {}, ''
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or line.startswith(('#', ';', '//')):
-            continue
-        if line.startswith('[') and line.endswith(']'):
-            section = line[1:-1].lower()
-        else:
-            available.setdefault(section, []).append(line)
-    output = ['#!name=' + entry['name'], '# Extracted from: ' + entry['url']]
-    if entry.get('author'):
-        output.append('#!author=' + entry['author'])
-    if entry.get('license_url'):
-        output.append('# Aggregate license (dependencies retain their own terms): ' + entry['license_url'])
-    if entry.get('arguments'):
-        output += ['[Argument]', *entry['arguments']]
-    for section, patterns in entry['select'].items():
-        output.append('[' + section.title() + ']')
-        for pattern in patterns:
-            rows = [line for line in available.get(section, [])
-                    if entry_pattern(section, line) == pattern]
-            if len(rows) != 1:
-                raise ValueError('Selected aggregate entry changed: ' + pattern)
-            output.append(rows[0])
-    output += ['[MitM]', 'hostname=' + ', '.join(entry['mitm'])]
-    return ('\n'.join(output) + '\n').encode()
-
-
-def excluded_plugin(url):
-    parsed = urllib.parse.urlparse(url)
-    return parsed.netloc.lower() in ('github.com', 'raw.githubusercontent.com') and parsed.path.lower().startswith('/fmz200/')
-
-
-def enabled_plugins(config):
+def selected_plugins(config):
     section = ''
-    plugins = []
-    names = set()
+    enabled = set()
     for raw in config.splitlines():
         line = raw.strip()
-        if not line or line.startswith(('#', ';', '//')):
-            continue
         if line.startswith('['):
             section = line.lower()
-            continue
-        if section != '[plugin]' or re.search(r'\benabled\s*=\s*false\b', line, re.I):
-            continue
-        url = line.split(',', 1)[0].strip()
-        parsed = urllib.parse.urlparse(url)
-        name = Path(parsed.path).name
-        if excluded_plugin(url):
-            continue
-        if parsed.scheme != 'https' or not name.endswith(('.lpx', '.plugin')):
-            raise ValueError('Unsupported plugin URL: ' + url)
-        if name in names:
-            raise ValueError('Duplicate plugin snapshot filename: ' + name)
-        names.add(name)
-        plugins.append((url, name))
-    if not plugins:
-        raise ValueError('No enabled plugins; refusing to produce an empty override.')
-    return plugins
+        elif section == '[plugin]' and not re.search(r'\benabled\s*=\s*false\b', line, re.I):
+            enabled.add(line.split(',', 1)[0].strip())
+    missing = set(STASH_PLUGINS) - enabled
+    if missing:
+        raise ValueError('Required Stash plugins missing or disabled: ' + ', '.join(sorted(missing)))
+    return [(url, url.rsplit('/', 1)[1]) for url in STASH_PLUGINS]
 
 
 def download(url):
@@ -152,28 +85,9 @@ def atomic_write(path, data):
 
 def refresh_resources(*, root=ROOT, refresh=False):
     config = (root.parent / 'loon_config.conf').read_text(encoding='utf-8-sig')
-    plugins = selected_plugins(config, root)
-    extras = extra_plugins(root)
-    extra_names = {entry['file'] for entry in extras}
-    plugin_jobs = {'sources/' + name: url for url, name in plugins if name not in extra_names}
+    plugins = selected_plugins(config)
+    plugin_jobs = {'sources/' + name: url for url, name in plugins}
     snapshots = fetch_batch(plugin_jobs, root=root, refresh=refresh)
-    aggregates = {}
-    for entry in extras:
-        relative = 'sources/' + entry['file']
-        plugin_jobs[relative] = entry['url']
-        cached = root / relative
-        if 'select' not in entry:
-            # Explicitly selected standalone plugins: download the COMPLETE file.
-            snapshots[relative] = (download(entry['url'])
-                                   if refresh or not cached.exists()
-                                   else cached.read_bytes())
-            continue
-        if not refresh and cached.exists():
-            snapshots[relative] = cached.read_bytes()
-            continue
-        if entry['url'] not in aggregates:
-            aggregates[entry['url']] = download(entry['url']).decode('utf-8-sig')
-        snapshots[relative] = extract_plugin(aggregates[entry['url']], entry)
     jobs, script_paths = {}, {}
     for path, data in snapshots.items():
         text = data.decode('utf-8-sig')
@@ -201,8 +115,9 @@ def refresh_resources(*, root=ROOT, refresh=False):
                 if relative in plugin_jobs or (relative in jobs and jobs[relative] != url):
                     raise ValueError('External jq dependency path collision: ' + relative)
                 jobs[relative] = url
-    jobs.update(FIXED)
     snapshots.update(fetch_batch(jobs, root=root, refresh=refresh))
+    if any(b'$utils.ungzip' in snapshots[p] for p in script_paths.values()):
+        snapshots.update(fetch_batch(FIXED, root=root, refresh=refresh))
     dependencies = {
         url: {'file': relative, 'bytes': len(snapshots[relative])}
         for url, relative in sorted(script_paths.items())
@@ -224,13 +139,6 @@ def refresh_resources(*, root=ROOT, refresh=False):
     old_manifest = root / 'dependencies.json'
     previous = json.loads(old_manifest.read_text(encoding='utf-8')) if old_manifest.exists() else {}
     obsolete = {item['file'] for item in previous.values() if 'file' in item} - set(snapshots)
-    old_aggregate = root / 'sources/blockAds.plugin'
-    if old_aggregate.exists():
-        for url in re.findall(r'(?:jq-path|data-path)\s*=\s*["\']?(https?://[^"\'\s,]+)', old_aggregate.read_text(encoding='utf-8-sig')):
-            relative = 'sources/' + Path(urllib.parse.urlparse(url).path).name
-            if relative not in snapshots:
-                obsolete.add(relative)
-        obsolete.add('sources/blockAds.plugin')
     for path, data in sorted(snapshots.items()):
         atomic_write(root / path, data)
     atomic_write(root / 'dependencies.json', (json.dumps(dependencies, indent=2, ensure_ascii=False) + '\n').encode())
