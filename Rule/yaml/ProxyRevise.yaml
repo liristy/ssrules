@@ -6,4 +6,5 @@ payload:
   - DOMAIN-SUFFIX,sciencedirect.com
   - DOMAIN-SUFFIX,googleapis.com
   - DOMAIN-SUFFIX,anyrouter.top
+  - DOMAIN-KEYWORD,zlibrary
   - IP-CIDR,179.255.0.0/16
