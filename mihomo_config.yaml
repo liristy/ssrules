@@ -212,10 +212,10 @@ proxy-groups:
   - name: FINAL
     type: select
     proxies:
+      - DIRECT
       - AUTO
       - Verizon
       - PROXY
-      - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Final.png
   - name: AUTO
@@ -394,6 +394,94 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Global/Global_Domain.yaml
     path: ./ruleset/Global_Domain.yaml
+  Global_Extra:
+    # 补充 Global_Domain 和 geolocation-!cn 尚未覆盖的站点。裸域名只匹配指定主机。
+    type: inline
+    behavior: domain
+    payload:
+      # 开发、构建与托管
+      - '+.astro.build'
+      - '+.bun.com'
+      - '+.bun.sh'
+      - '+.cloudsmith.io'
+      - '+.gradle.org'
+      - '+.jsr.io'
+      - '+.nuxt.com'
+      - '+.onrender.com'
+      - '+.railway.app'
+      - '+.railway.com'
+      - '+.react.dev'
+      - '+.render.com'
+      - '+.replit.app'
+      - '+.replit.dev'
+      - '+.stackblitz.com'
+      - '+.supabase.co'
+      - '+.supabase.com'
+      - '+.tailwindcss.com'
+      - '+.vuejs.org'
+      - '+.windhawk.net'
+      # AI 工具、模型、文档与应用资源
+      - '+.augmentcode.com'
+      - '+.lumaai.com'
+      - '+.mcp.so'
+      - '+.modelcontextprotocol.io'
+      - '+.models.dev'
+      - '+.ollama.ai'
+      - '+.phind.com'
+      - '+.replicate.com'
+      - '+.replicate.delivery'
+      - '+.runwayml.com'
+      - '+.smithery.ai'
+      - '+.stability.ai'
+      - '+.together.ai'
+      - '+.udio.com'
+      - '+.vusercontent.net'
+      # EDA、元器件检索、技术文档与设备更新
+      - '+.allaboutcircuits.com'
+      - '+.altium.com'
+      - '+.altium365.com'
+      - '+.altiumlive.com'
+      - '+.eevblog.com'
+      - '+.findchips.com'
+      - '+.kicad.info'
+      - '+.kicad.org'
+      - '+.newark.com'
+      - '+.octopart.com'
+      - '+.octostatic.com'
+      - '+.partreel.com'
+      - '+.samacsys.com'
+      - '+.snapeda.com'
+      - '+.snapmagic.com'
+      - '+.steelseries.com'
+      - '+.ultralibrarian.com'
+      - 'components.omron.com'
+      - 'downloads.xrite.com'
+      - 'omronfs.omron.com'
+      - 'toshiba.semicon-storage.com'
+      - 'wizard.samsungsemi.com'
+      # 文献、笔记与排版
+      - '+.editorialmanager.com'
+      - '+.mathpix.com'
+      - '+.obsidian.md'
+      - '+.openalex.org'
+      - '+.typst.app'
+      # 媒体元数据、字幕、播放与社区
+      - '+.cdn-zlib.sk'
+      - '+.fanart.tv'
+      - '+.freesound.org'
+      - '+.introdb.app'
+      - '+.jellyfin.org'
+      - '+.letterboxd.com'
+      - '+.lrclib.net'
+      - '+.omdbapi.com'
+      - '+.plyr.io'
+      - '+.popdaily.com.tw'
+      - '+.smartnews.com'
+      - '+.stremio.com'
+      - '+.stremio.net'
+      - '+.theintrodb.org'
+      - 'api.hills.im'
+      - 'saimei.ftp.acc.umu.se'
   ProxyRevise:
     behavior: classical
     interval: 86400
@@ -541,6 +629,10 @@ rules:
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
   - RULE-SET,Global,GLOBAL
+  # 保持已有分流优先。复用 DNS 已加载的 geosite，先保护国内域名，再补充境外域名。
+  - GEOSITE,cn,DIRECT
+  - RULE-SET,Global_Extra,GLOBAL
+  - GEOSITE,geolocation-!cn,GLOBAL
   - RULE-SET,ChinaIP_Extra,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT
