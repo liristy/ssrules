@@ -4,8 +4,9 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const patch = JSON.parse(fs.readFileSync(0, 'utf8'));
-const code = fs.readFileSync(new URL('../stash_plugins.js', import.meta.url), 'utf8');
-const unifiedCode = fs.readFileSync(new URL('../stash_override.js', import.meta.url), 'utf8');
+const readScript = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const code = readScript('stash_plugins.js');
+const unifiedCode = readScript('stash_override.js');
 const syncStart = '// BEGIN synced plugin merger (from stash_plugins.js)\n';
 const syncEnd = '// END synced plugin merger\n';
 const normalizeMerger = code.split('async function operator(input) {')[0]
@@ -87,7 +88,7 @@ downloaded = JSON.stringify({...patch, name: '广告净化', rules: ['DOMAIN,old
 await assert.rejects(context.operator(input), /覆写版本不匹配/);
 assert.equal(input.$content, once);
 assert.equal(patch.name, 'Stash 功能增强');
-assert.equal(patch.http.script.length, 2);
+assert.equal(patch.http.script.length, 6);
 assert.ok(patch.http.script.every(item => item.name.startsWith('Apple天气增强')));
 assert.ok(patch.rules.includes('DOMAIN-KEYWORD,httpdns,REJECT'));
 assert.equal(patch.http['url-rewrite'].filter(r => r.endsWith(' 307')).length, 2);

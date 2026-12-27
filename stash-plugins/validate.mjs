@@ -28,16 +28,31 @@ for (const [name, provider] of Object.entries(providers)) {
   gzipAdapters++;
 }
 
-assert.equal(config.http.script.length, 2);
-assert.equal(Object.keys(providers).length, 1);
-const requests = [
-  'https://weatherkit.apple.com/api/v1/availability/example',
-  'https://weatherkit.apple.com/api/v2/weather/example',
+assert.equal(Object.keys(providers).length, 2);
+const bindings = [
+  ['v1/availability/example', 'response', false],
+  ['v1/airQualityScale/example', 'request', false],
+  ['v1/weatherAlerts?lang=zh&ids=test-123456789', 'request', false],
+  ['v1/weatherAlerts?lang=zh&ids=31.2,-120.5', 'request', false],
+  ['v2/weather/example', 'response', true],
+  ['v3/weather/example', 'response', true],
 ];
-for (const url of requests) {
-  const matches = config.http.script.filter(s => new RegExp(s.match.replace(/^\(\?i\)/, ''), 'i').test(url));
-  assert.equal(matches.length, 1);
-  assert.equal(matches[0].type, 'response');
-  assert.equal(matches[0]['require-body'], true);
+assert.equal(config.http.script.length, bindings.length);
+const matched = new Set();
+for (const [path, type, binary] of bindings) {
+  const url = 'https://weatherkit.apple.com/api/' + path;
+  const matches = config.http.script.filter(s => new RegExp(s.match).test(url));
+  assert.equal(matches.length, 1, path);
+  const [entry] = matches;
+  matched.add(entry.match);
+  assert.equal(entry.type, type, path);
+  assert.equal(entry['require-body'] ?? false, type === 'response', path);
+  assert.equal(entry['binary-mode'] ?? false, binary, path);
+  const args = new URLSearchParams(entry.argument);
+  assert.equal(args.get('DataSets'), 'airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts');
+  assert.equal(args.get('NextHour.Provider'), 'ColorfulClouds');
+  assert.equal(args.get('WeatherAlerts.Provider'), 'QWeatherWeb');
+  assert.equal(args.get('AirQuality.Current.Pollutants.Provider'), 'ColorfulClouds');
 }
-console.log('WeatherKit syntax and two response bindings OK.');
+assert.equal(matched.size, bindings.length);
+console.log('WeatherKit syntax, arguments and six request/response bindings OK.');

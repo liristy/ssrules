@@ -1,6 +1,10 @@
 {
-  "https://github.com/NSRingo/WeatherKit/releases/download/v3.1.0/response.bundle.js": {
-    "file": "scripts/a03090860fa5-response.bundle.js",
-    "bytes": 240960
+  "https://github.com/NSRingo/WeatherKit/releases/download/v4.0.0-beta5/request.bundle.js": {
+    "file": "scripts/1a67ffa45f51-request.bundle.js",
+    "bytes": 264651
+  },
+  "https://github.com/NSRingo/WeatherKit/releases/download/v4.0.0-beta5/response.bundle.js": {
+    "file": "scripts/d223c7ede18b-response.bundle.js",
+    "bytes": 423958
   }
 }

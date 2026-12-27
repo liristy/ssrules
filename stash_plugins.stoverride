@@ -124,9 +124,9 @@ rules:
 - URL-REGEX,^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?):\d+\/httpdns\/,REJECT
 - URL-REGEX,^http:\/\/\[[0-9a-fA-F:]+\]:\d+\/httpdns\/,REJECT
 - DOMAIN,weather-analytics-events.apple.com,REJECT-DROP
-- DOMAIN,tether.edge.apple,REJECT-DROP
 - DOMAIN-SUFFIX,tthr.apple.com,REJECT-DROP
-- AND,((OR,((IP-ASN,714,no-resolve),(IP-ASN,6185,no-resolve))),(PROTOCOL,QUIC)),REJECT-DROP
+- DOMAIN,tether.edge.apple,REJECT-DROP
+- AND,((OR,((IP-ASN,714,no-resolve),(IP-ASN,6185,no-resolve))),(PROTOCOL,QUIC),(NOT,((DOMAIN,mask-api.icloud.com)))),REJECT-DROP
 http:
   mitm:
   - -gateway.icloud.com
@@ -151,24 +151,59 @@ http:
   - (?i)^https?:\/\/(ditu|maps).google\.cn https://maps.google.com 307
   script:
   - name: Apple天气增强 · 天气可用性响应
-    match: (?i)^https?:\/\/weatherkit\.apple\.com\/api\/v1\/availability\/
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/availability\/
     type: response
     require-body: true
-    argument: Weather.Provider=ColorfulClouds&NextHour.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
     timeout: 10
     max-size: 262144
-  - name: Apple天气增强 · 天气响应
-    match: (?i)^https?:\/\/weatherkit\.apple\.com\/api\/v2\/weather\/
+  - name: Apple天气增强 · 空气质量等级请求
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/airQualityScale\/
+    type: request
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    timeout: 10
+  - name: Apple天气增强 · 天气预警详情请求
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?[^#]*&ids=[^&#]*-[0-9]{9}(?:&|$)
+    type: request
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    timeout: 10
+  - name: Apple天气增强 · 天气预警坐标请求
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?[^#]*&ids=-?[0-9]+(?:\.[0-9]+)?,-?[0-9]+(?:\.[0-9]+)?(?:&|$)
+    type: request
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    timeout: 10
+  - name: Apple天气增强 · 天气响应 v2
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v2\/weather\/
     type: response
     require-body: true
     binary-mode: true
-    argument: Weather.Provider=ColorfulClouds&NextHour.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
+    timeout: 10
+    max-size: 262144
+  - name: Apple天气增强 · 天气响应 v3
+    match: ^https?:\/\/weatherkit\.apple\.com\/api\/v3\/weather\/
+    type: response
+    require-body: true
+    binary-mode: true
+    argument: DataSets=airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts&Weather.Provider=ColorfulClouds&WeatherAlerts.Provider=QWeatherWeb&NextHour.Provider=ColorfulClouds&AirQuality.Current.Pollutants.Provider=ColorfulClouds&AirQuality.Calculate.Algorithm=EU_EAQI&API.ColorfulClouds.Token=&API.QWeather.Host=devapi.qweather.com&API.QWeather.Token=&API.WAQI.Token=&Storage=Argument&LogLevel=WARN
     timeout: 10
     max-size: 262144
 script-providers:
   Apple天气增强 · 天气可用性响应:
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/response.bundle-a0309086-eea5c91be5b3.js
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/response.bundle-d223c7ed-cb1a6370013a.js
     interval: 86400
-  Apple天气增强 · 天气响应:
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/response.bundle-a0309086-eea5c91be5b3.js
+  Apple天气增强 · 空气质量等级请求:
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/request.bundle-1a67ffa4-b1d28bec23cf.js
+    interval: 86400
+  Apple天气增强 · 天气预警详情请求:
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/request.bundle-1a67ffa4-b1d28bec23cf.js
+    interval: 86400
+  Apple天气增强 · 天气预警坐标请求:
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/request.bundle-1a67ffa4-b1d28bec23cf.js
+    interval: 86400
+  Apple天气增强 · 天气响应 v2:
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/response.bundle-d223c7ed-cb1a6370013a.js
+    interval: 86400
+  Apple天气增强 · 天气响应 v3:
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/response.bundle-d223c7ed-cb1a6370013a.js
     interval: 86400

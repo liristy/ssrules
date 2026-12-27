@@ -94,17 +94,28 @@ class RefreshTests(unittest.TestCase):
         self.run_refresh()
         self.assertEqual(self.snapshot(), previous)
 
-    def test_only_three_enabled_sources_are_allowed(self):
-        expected = ['Block_HTTPDNS.lpx', 'AppleWeatherEnhancer.lpx', 'Google.lpx']
+    def test_only_two_enabled_loon_sources_and_pinned_weatherkit_are_allowed(self):
+        expected = ['Block_HTTPDNS.lpx', 'iRingo.WeatherKit.lpx', 'Google.lpx']
         config = (fetcher.ROOT.parent / 'loon_config.conf').read_text(encoding='utf-8-sig')
         extra = '[Plugin]\nhttps://test.invalid/Google.lpx, enabled=true\nhttps://test.invalid/ads.lpx, enabled=true\n'
-        selected = fetcher.selected_plugins(extra + config)
+        selected = fetcher.selected_plugins(extra + config.replace('AppleWeatherEnhancer.lpx', 'other.lpx'))
         self.assertEqual([name for _, name in selected], expected)
-        self.assertTrue(all(url.startswith('https://kelee.one/Tool/Loon/Lpx/') for url, _ in selected))
+        self.assertEqual(selected[1][0], fetcher.WEATHERKIT_MODULE)
+        self.assertTrue(all(url == 'https://kelee.one/Tool/Loon/Lpx/' + name for url, name in selected[::2]))
         with self.assertRaises(ValueError):
             fetcher.selected_plugins(extra)
         with self.assertRaises(ValueError):
             fetcher.selected_plugins(config.replace('Google.lpx, enabled=true', 'Google.lpx, enabled=false'))
+
+    def test_unexpected_weatherkit_script_keeps_previous_snapshots(self):
+        self.run_refresh()
+        previous = self.snapshot()
+        url = fetcher.WEATHERKIT_RELEASE + 'response.bundle.js'
+        self.resources['https://test.invalid/demo.lpx'] = self.plugin.replace(b'https://test.invalid/app.js', url.encode())
+        self.resources[url] = b'wrong release'
+        with self.assertRaisesRegex(ValueError, 'WeatherKit release checksum mismatch'):
+            self.run_refresh()
+        self.assertEqual(self.snapshot(), previous)
 
     def test_obsolete_script_snapshot_is_removed_after_success(self):
         self.run_refresh()

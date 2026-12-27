@@ -1,5 +1,6 @@
 """Static checks and fixture tests; does not claim to run the Stash app."""
 import base64
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -7,7 +8,7 @@ import subprocess
 import yaml
 from build import (Builder, LEGACY_QUIC_RULES, requires_quic, sections, RUNTIME_URL,
                    MAX_BODY_BYTES, NATIVE_HTTP_SECTIONS)
-from fetch_dependencies import selected_plugins
+from fetch_dependencies import WEATHERKIT_HASHES, WEATHERKIT_MODULE, WEATHERKIT_RELEASE, selected_plugins
 
 ROOT = Path(__file__).resolve().parent
 core_path = ROOT.parent / 'stash_plugins.stoverride'
@@ -21,8 +22,10 @@ assert report['counts']['rules'] == len(core['rules'])
 assert report['source_counts']['rules'] == len(data['rules'])
 assert report['profile'] == 'weather-google-httpdns'
 assert core['name'] == 'Stash 功能增强'
-expected = {'Block_HTTPDNS.lpx', 'Google.lpx', 'AppleWeatherEnhancer.lpx'}
+expected = {'Block_HTTPDNS.lpx', 'Google.lpx', 'iRingo.WeatherKit.lpx'}
 assert {row['file'] for row in report['sources']} == expected
+assert any(row['url'] == WEATHERKIT_MODULE and row['sha256'] == WEATHERKIT_HASHES[WEATHERKIT_MODULE]
+           for row in report['sources'])
 assert {f.name for f in (ROOT / 'sources').glob('*.lpx')} == expected
 assert all(loc.rsplit(':', 1)[0] in expected for rows in locations.values() for loc in rows)
 assert set(core['http']) == {'mitm', 'url-rewrite', 'script'}
@@ -37,7 +40,8 @@ for key in NATIVE_HTTP_SECTIONS:
     assert core['http'].get(key, []) == selected(key), key
     assert report['counts'].get(key, 0) == len(core['http'].get(key, []))
 assert {'DOMAIN-KEYWORD,httpdns,REJECT','DOMAIN-KEYWORD,httpsdns,REJECT'} <= set(core['rules'])
-assert any('IP-ASN,714,' in r and 'PROTOCOL,QUIC' in r for r in core['rules'])
+apple_quic = [r for r in core['rules'] if 'IP-ASN,714,' in r and 'PROTOCOL,QUIC' in r]
+assert len(apple_quic) == 1 and 'NOT,((DOMAIN,mask-api.icloud.com))' in apple_quic[0]
 assert any('httpdns' in row and row.endswith(' - reject') for row in core['http']['url-rewrite'])
 redirects = [row for row in core['http']['url-rewrite'] if row.endswith(' 307')]
 assert len(redirects) == 2
@@ -47,7 +51,7 @@ for source, target in [('https://www.google.cn/', 'https://www.google.com'),
 assert {'weatherkit.apple.com', 'www.google.cn'} <= set(core['http']['mitm'])
 assert core['http']['mitm'] == data['http']['mitm']
 assert sum(loc.startswith('Block_HTTPDNS.lpx:') for loc in locations['url-rewrite']) >= 6
-assert {loc.split(':')[0] for loc in locations['script']} == {'AppleWeatherEnhancer.lpx'}
+assert {loc.split(':')[0] for loc in locations['script']} == {'iRingo.WeatherKit.lpx'}
 assert {loc.split(':')[0] for loc in locations['url-rewrite']} == {'Block_HTTPDNS.lpx', 'Google.lpx'}
 assert not {'app.bilibili.com', 'api.weibo.cn', 'www.youtube.com'} & set(core['http']['mitm'])
 assert not set(LEGACY_QUIC_RULES) & set(core['rules'])
@@ -76,6 +80,10 @@ fixture = [
     'DOMAIN,independent.test,DIRECT',
 ]
 builder = Builder()
+assert set(builder.dependencies) == set(WEATHERKIT_HASHES) - {WEATHERKIT_MODULE}
+for url, item in builder.dependencies.items():
+    script = (ROOT / item['file']).read_text(encoding='utf-8').encode()
+    assert len(script) == item['bytes'] and sha256(script).hexdigest() == WEATHERKIT_HASHES[url]
 builder.data['rules'] = fixture[:]
 builder.locations['rules'] = [f'fixture:{i}' for i in range(len(fixture))]
 builder.deduplicate_rules()
@@ -120,9 +128,9 @@ assert report['counts']['script'] == len(scripts)
 assert report['counts']['providers'] == len(providers)
 assert 0 < len(scripts) <= 1024
 assert set(providers) == {entry['name'] for entry in scripts}
-assert len(scripts) == 2 and all(name.startswith('Apple天气增强') for name in providers)
-assert len({provider['url'] for provider in providers.values()}) == 1
-assert sum('weatherkit' in row['match'] for row in scripts) == 2
+assert len(scripts) == 6 and all(name.startswith('Apple天气增强') for name in providers)
+assert len({provider['url'] for provider in providers.values()}) == 2
+assert all('weatherkit' in row['match'] for row in scripts)
 assert all(not name.startswith(('loon-', 'ssrules-')) for name in providers)
 for entry in scripts:
     assert entry['timeout'] <= 10
@@ -142,6 +150,8 @@ def script_identity(entry):
 assert [script_identity(row) for row in scripts] == [script_identity(row) for row in selected('script')]
 for published, original in zip(scripts, selected('script')):
     assert providers[published['name']]['url'].rsplit('/', 1)[1].rsplit('-', 1)[0] == original['name']
+    source = WEATHERKIT_RELEASE + published['type'] + '.bundle.js'
+    assert data['script-providers'][original['name']]['payload'].startswith('// Original source: ' + source + '\n')
 assert len(scripts) == len({script_identity(row) for row in scripts})
 (ROOT / 'validation-input.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
 subprocess.run(['node', str(ROOT / 'validate.mjs')], check=True)

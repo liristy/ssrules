@@ -4,22 +4,22 @@
   "counts": {
     "plugins": 3,
     "rules": 122,
-    "providers": 2,
+    "providers": 6,
     "mitm": 11,
     "url-rewrite": 8,
-    "script": 2
+    "script": 6
   },
   "source_counts": {
     "plugins": 3,
     "rules": 122,
-    "providers": 1,
+    "providers": 2,
     "force-http-engine": 1,
     "mitm": 11,
     "url-rewrite": 8,
     "header-rewrite": 0,
     "body-rewrite": 0,
     "mock": 0,
-    "script": 2
+    "script": 6
   },
   "duplicates_removed": {
     "rules": 3
@@ -279,9 +279,9 @@
       "sha256": "19eae93d2bedb688c05395e1163bc98f0232499548f871df20ee47b89bcad2f4"
     },
     {
-      "file": "AppleWeatherEnhancer.lpx",
-      "url": "https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx",
-      "sha256": "a3562774f771d5762f048f8f193da83900a7eb752991393f6ba44b8d103d8fd9"
+      "file": "iRingo.WeatherKit.lpx",
+      "url": "https://github.com/NSRingo/WeatherKit/releases/download/v4.0.0-beta5/iRingo.WeatherKit.lpx",
+      "sha256": "48be6837ba2c89592e042a37f618c98275b53d8d9c74665a922cd2343ecbf0f9"
     },
     {
       "file": "Google.lpx",
@@ -289,16 +289,5 @@
       "sha256": "89a450c954390a2d3f566d796a160eac10369303ee9639c2ce1ae730a13a9165"
     }
   ],
-  "adjustments": [
-    {
-      "source": "AppleWeatherEnhancer.lpx",
-      "line": 31,
-      "message": "将源文件错放在 Script 段的重写移回 url-rewrite。"
-    },
-    {
-      "source": "AppleWeatherEnhancer.lpx",
-      "line": 33,
-      "message": "将源文件错放在 Script 段的重写移回 url-rewrite。"
-    }
-  ]
+  "adjustments": []
 }

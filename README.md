@@ -10,7 +10,7 @@ Loon 继续使用自己的插件列表。Stash 在基础分流之上只合并苹
 
 | 文件或目录 | 用途 |
 | --- | --- |
-| [loon_config.conf](loon_config.conf) | Loon 主配置。Stash 只核对其中三个指定插件的来源和启用状态 |
+| [loon_config.conf](loon_config.conf) | Loon 主配置。Stash 核对其中 Google 和 HTTPDNS 的插件地址及启用状态，并沿用 MITM 排除项 |
 | [mihomo_config.yaml](mihomo_config.yaml) | Mihomo 基础配置：DNS、TUN、策略组及规则集合 |
 | [stash_override.js](stash_override.js) | Sub-Store 文件处理脚本，将基础配置转换为 Stash 并合并三项功能 |
 | [stash_plugins.js](stash_plugins.js) | 仅合并功能覆写的兼容入口 |
@@ -59,7 +59,7 @@ Mihomo 的直连 DNS 遵循 `nameserver-policy`：既有国内域名和下载集
 
 | 功能 | 处理范围 |
 | --- | --- |
-| 苹果天气增强 | WeatherKit 可用性与天气数据响应 |
+| 苹果天气增强 | [WeatherKit v4.0.0-beta5](https://github.com/NSRingo/WeatherKit/releases/tag/v4.0.0-beta5) 的可用性、空气质量、天气预警和 v2、v3 天气接口 |
 | Google 跳转 | 搜索与地图的 307 跳转 |
 | HTTPDNS 拦截 | 域名、IP、客户端特征和请求路径规则 |
 
@@ -79,7 +79,7 @@ Mihomo 的直连 DNS 遵循 `nameserver-policy`：既有国内域名和下载集
 
 - **资源整理与合集**：[可莉 / iKelee / luestr](https://github.com/luestr/ProxyResource)、[fmz200 / 奶思](https://github.com/fmz200/wool_scripts)。
 - **插件和脚本作者**：[RuCu6](https://github.com/RuCu6)、[zirawell](https://github.com/zirawell/R-Store)、[Maasea](https://github.com/Maasea)、[VirgilClyne](https://github.com/VirgilClyne)、[WordlessEcho](https://github.com/WordlessEcho)、[001ProMax](https://github.com/001ProMax)、[Choler](https://github.com/Choler)、[DivineEngine](https://github.com/DivineEngine)、[app2smile](https://github.com/app2smile)、[kelv1n1n](https://github.com/kelv1n1n)、[zmqcherish](https://github.com/zmqcherish)、[ZenmoFeiShi](https://github.com/ZenmoFeiShi)，以及上游署名的 **wish、小白脸** 等作者。
-- **天气增强项目**：[NSRingo / WeatherKit](https://github.com/NSRingo/WeatherKit) 及其作者、贡献者和依赖项目。
+- **天气增强项目**：[NSRingo / WeatherKit](https://github.com/NSRingo/WeatherKit) 的 VirgilClyne、WordlessEcho、001、[hhh2210](https://github.com/hhh2210) 及其他贡献者和依赖项目。
 - **12306 开屏脚本**：[kokoryh / Script](https://github.com/kokoryh/Script)，经 fmz200 合集引用，本仓库仅提取开屏分支。
 - **分流、广告规则与数据**：[blackmatrix7 / ios_rule_script](https://github.com/blackmatrix7/ios_rule_script)、[Cats-Team / AdRules](https://github.com/Cats-Team/AdRules)、[Loyalsoldier / geoip](https://github.com/Loyalsoldier/geoip)、[MetaCubeX / meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 及其引用的数据提供者。
 - **工具与图标**：[Sub-Store](https://github.com/sub-store-org/Sub-Store)、[Orz-3 / mini](https://github.com/Orz-3/mini)、[luestr / IconResource](https://github.com/luestr/IconResource)、[101arrowz / fflate](https://github.com/101arrowz/fflate)，以及 Loon、Stash、Mihomo、Python、Node.js、PyYAML、jq 等项目的维护者。

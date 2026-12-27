@@ -21,10 +21,18 @@ FIXED = {
 }
 
 
-# Stash shares the Loon source URLs, but never inherits the rest of its plugins.
+# Pin the author's module and both scripts together, independently of Loon's
+# AppleWeatherEnhancer plugin. A failed refresh must keep the last good set.
+WEATHERKIT_RELEASE = 'https://github.com/NSRingo/WeatherKit/releases/download/v4.0.0-beta5/'
+WEATHERKIT_MODULE = WEATHERKIT_RELEASE + 'iRingo.WeatherKit.lpx'
+WEATHERKIT_HASHES = {
+    WEATHERKIT_MODULE: '48be6837ba2c89592e042a37f618c98275b53d8d9c74665a922cd2343ecbf0f9',
+    WEATHERKIT_RELEASE + 'request.bundle.js': '7a04dbd3659bb725c5eff6af80d64293b51efe0c062e7d4eeac969681710663b',
+    WEATHERKIT_RELEASE + 'response.bundle.js': '324e2d9ed6a3dc77298d9b8d473d33b4bb8ed79207e9988ffea7984de1dff012',
+}
 STASH_PLUGINS = (
     'https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx',
-    'https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx',
+    WEATHERKIT_MODULE,
     'https://kelee.one/Tool/Loon/Lpx/Google.lpx',
 )
 
@@ -38,7 +46,7 @@ def selected_plugins(config):
             section = line.lower()
         elif section == '[plugin]' and not re.search(r'\benabled\s*=\s*false\b', line, re.I):
             enabled.add(line.split(',', 1)[0].strip())
-    missing = set(STASH_PLUGINS) - enabled
+    missing = set(STASH_PLUGINS) - {WEATHERKIT_MODULE} - enabled
     if missing:
         raise ValueError('Required Stash plugins missing or disabled: ' + ', '.join(sorted(missing)))
     return [(url, url.rsplit('/', 1)[1]) for url in STASH_PLUGINS]
@@ -69,13 +77,16 @@ def fetch_batch(jobs, *, root, refresh):
     def fetch(job):
         relative, url = job
         path = root / relative
-        return relative, download(url) if refresh or not path.exists() else path.read_bytes()
+        data = download(url) if refresh or not path.exists() else path.read_bytes().replace(b'\r\n', b'\n')
+        if url in WEATHERKIT_HASHES and sha256(data).hexdigest() != WEATHERKIT_HASHES[url]:
+            raise ValueError('WeatherKit release checksum mismatch: ' + url)
+        return relative, data
     with ThreadPoolExecutor(max_workers=6) as pool:
         return dict(pool.map(fetch, sorted(jobs.items())))
 
 
 def atomic_write(path, data):
-    if path.exists() and path.read_bytes() == data:
+    if path.exists() and path.read_bytes().replace(b'\r\n', b'\n') == data:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + '.tmp')

@@ -3,6 +3,7 @@
 Requires PyYAML. Unknown syntax fails the build instead of silently losing rules.
 """
 from collections import Counter
+import csv
 from fnmatch import fnmatchcase
 from hashlib import sha256
 import json
@@ -10,7 +11,7 @@ from pathlib import Path
 import re
 import urllib.parse
 import yaml
-from fetch_dependencies import selected_plugins
+from fetch_dependencies import WEATHERKIT_RELEASE, selected_plugins
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parent
@@ -22,6 +23,14 @@ LEGACY_QUIC_RULES = [
 RUNTIME_URL = 'https://raw.githubusercontent.com/liristy/ssrules/dev/stash-plugins/runtime/'
 MAX_BODY_BYTES = 256 * 1024
 NATIVE_HTTP_SECTIONS = ('url-rewrite', 'header-rewrite', 'body-rewrite', 'mock')
+WEATHERKIT_LABELS = {
+    'api.v1.availability.response': '天气可用性响应',
+    'api.v1.airQualityScale.request': '空气质量等级请求',
+    'api.v1.weatherAlerts.html.request': '天气预警详情请求',
+    'api.v1.weatherAlerts.api.request': '天气预警坐标请求',
+    'api.v2.weather.response': '天气响应 v2',
+    'api.v3.weather.response': '天气响应 v3',
+}
 
 STASH_JSON_DEL_MAX_PATHS = 8
 STASH_NATIVE_JSON_PATH = re.compile(
@@ -412,10 +421,12 @@ class Builder:
         app = re.sub(r'去广告$', '', title)
         function = re.sub(r'^移除', '', tag).removeprefix(app).strip()
         label = title if not tag or tag in title else f'{app} · {function or tag}'
+        if options['script-path'].startswith(WEATHERKIT_RELEASE):
+            label = 'Apple天气增强 · ' + WEATHERKIT_LABELS[tag.partition('WeatherKit.')[2]]
         self.script_labels.setdefault((entry['name'], kind, pattern), label)
         for old, new in [('requires-body','require-body'), ('binary-body-mode','binary-mode')]:
             if old in options:
-                entry[new] = options[old] == 'true'
+                entry[new] = options[old].lower() in ('true', '1')
         for key in ('timeout', 'max-size'):
             if key in options:
                 entry[key] = int(options[key])
@@ -664,7 +675,8 @@ class Builder:
             self.defaults = {}
             for self.line, line in parts.get('argument', []):
                 key, choices = line.split('=', 1)
-                self.defaults[key.strip()] = scalar(choices.split(',')[1])
+                # A quoted default such as WeatherKit's DataSets can contain commas.
+                self.defaults[key.strip()] = scalar(next(csv.reader([choices], skipinitialspace=True))[1])
             for section, rows in parts.items():
                 for self.line, line in rows:
                     if section == 'argument':
