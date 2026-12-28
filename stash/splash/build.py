@@ -57,14 +57,16 @@ class Pack:
         self.sections[section].append(rule)
         self.cases.append((app, purpose, section, pattern, url))
 
-    def script(self, app, kind, host, path, example, name, *, binary=False, read=True):
-        self.providers[name] = {'payload': Block((HERE / (name + '.js')).read_text(encoding='utf-8'))}
+    def script(self, app, kind, host, path, example, *, purpose='开屏广告过滤', binary=False, read=True):
+        name = f'{app} · {purpose}'
+        if name not in self.providers:
+            self.providers[name] = {'payload': Block((HERE / (name + '.js')).read_text(encoding='utf-8'))}
         binding = {'name':name, 'type':kind, 'require-body':read, 'timeout':3, 'engine':'jsc'}
         if read:
             binding['max-size'] = 262144 if binary else 65536
         if binary:
             binding['binary-mode'] = True
-        self.add(app, '开屏', host, path, example, binding, end=r'(?:\?.*)?$')
+        self.add(app, purpose, host, path, example, binding, end=r'(?:\?.*)?$')
 
     def render(self):
         header = ['# 仅供个人使用，不用于商业用途。由 stash/splash/build.py 生成。',
@@ -158,7 +160,7 @@ add('京东', '启动图片', 'api.m.jd.com', r'/client\.action\?(?:[^&]+&)*func
 
 main.script('盒马', 'request','wdk-unity.alibabausercontent.com',
             r'/frontend/common/[0-9]{8}/[0-9a-fA-F]{32}\.mp4',
-            '/frontend/common/20261228/' + 'a'*32 + '.mp4','FocusHemaSplash',read=False)
+            '/frontend/common/20261228/' + 'a'*32 + '.mp4',purpose='开屏视频过滤',read=False)
 for host in ['api.pinduoduo.com','api.yangkeduo.com']:
     add('拼多多', '开屏', host, '/api/cappuccino/splash', '/api/cappuccino/splash?version=1')
 for host in ['adlaunch.qtfm.cn','adlaunch.qingting.fm']:
@@ -182,7 +184,7 @@ add('淘宝','开屏容器','guide-acs.m.taobao.com',r'/gw/mtop\.taobao\.wireles
     'then .bizData["taobao-splash"].data = [] else . end) else . end',end=MTOP)
 for host in ('sns.umetrip.com','startup.umetrip.com','discardrp.umetrip.com'):
     main.script('航旅纵横','response',host,'/gateway/api/umetrip/native',
-                '/gateway/api/umetrip/native','FocusUmetripSplash',binary=True)
+                '/gateway/api/umetrip/native',binary=True)
 
 add('微博','实时开屏','bootrealtime.uve.weibo.com',r'/v\d/ad/realtime','/v3/ad/realtime?app=1',allow_http=True)
 add('微博','开屏预加载','bootpreload.uve.weibo.com',r'/v\d/ad/preload','/v1/ad/preload',
@@ -203,7 +205,7 @@ add('转转','回收营销弹窗','app.zhuanzhuan.com','/zzopen/zzbmlogic/queryF
     '/zzopen/zzbmlogic/queryFrontPageWindowInfo?v=1')
 
 # The shared endpoint also serves a header banner. Only placement 0007 may short-circuit it.
-main.script('铁路12306','request','ad.12306.cn','/ad/ser/getAdList','/ad/ser/getAdList','FocusRailSplash0007')
+main.script('铁路12306','request','ad.12306.cn','/ad/ser/getAdList','/ad/ser/getAdList')
 
 # fmz200/wool_scripts Loon/plugin/blockAds.plugin, 2026-12-27.
 # Deliberately exclude whole CDN domains and page-wide cleanup scripts.

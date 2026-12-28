@@ -89,18 +89,19 @@ const sameMerged = await context.stashMergePlugins(sameProvider);
 assert.deepEqual(JSON.parse(JSON.stringify(sameMerged['script-providers'])), allProviders, 'identical providers must reuse names');
 const customMock = {match: '^https://custom.example/', text:'{}', 'status-code':200};
 const customBody = '^https://custom.example/items response-jq .';
+const travelScript = '航旅纵横 · 开屏广告过滤';
 const localConflict = {...clean, http: {mock:[customMock], 'body-rewrite':[customBody]},
-  'script-providers': {FocusUmetripSplash:customProvider}};
+  'script-providers': {[travelScript]:customProvider}};
 const withLocal = JSON.parse(JSON.stringify(await context.stashMergePlugins(localConflict)));
 assert.deepEqual(withLocal.http.mock.at(-1), customMock);
 assert.equal(withLocal.http['body-rewrite'].at(-1), customBody);
-assert.deepEqual(withLocal['script-providers'].FocusUmetripSplash, customProvider);
-assert.equal(withLocal.http.script.filter(row => row.name==='FocusUmetripSplash（功能增强）').length, 3);
+assert.deepEqual(withLocal['script-providers'][travelScript], customProvider);
+assert.equal(withLocal.http.script.filter(row => row.name===travelScript+'（功能增强）').length, 3);
 assert.deepEqual(JSON.parse(JSON.stringify(await context.stashMergePlugins(withLocal))), withLocal);
 options.disabledApps.add('哔哩哔哩').add('航旅纵横');
 const partial = await context.stashMergePlugins(clean);
 assert.ok(!partial.http.mitm.includes('app.bilibili.com') && !partial.http.mock);
-assert.ok(partial.http.mitm.includes('ap.dongdianqiu.com') && !partial['script-providers'].FocusUmetripSplash);
+assert.ok(partial.http.mitm.includes('ap.dongdianqiu.com') && !partial['script-providers'][travelScript]);
 options.disabledApps.clear();
 const occupied = {...base, 'script-providers': {
   ...base['script-providers'], [providerName + '（功能增强）']: customProvider,

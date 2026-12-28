@@ -560,9 +560,9 @@ const STASH_SPLASH_APPS = {
     http: {
       mitm: ["wdk-unity.alibabausercontent.com"],
       "script": [
-        // 开屏
+        // 开屏视频过滤
         {
-          "name": "FocusHemaSplash",
+          "name": "盒马 · 开屏视频过滤",
           "type": "request",
           "require-body": false,
           "timeout": 3,
@@ -572,7 +572,7 @@ const STASH_SPLASH_APPS = {
       ],
     },
     "script-providers": {
-      "FocusHemaSplash": {payload: String.raw`const headers = $request.headers || {};
+      "盒马 · 开屏视频过滤": {payload: String.raw`const headers = $request.headers || {};
 function header(name) {
   const key = Object.keys(headers).find(k => k.toLowerCase() === name);
   return key ? String(headers[key]).trim() : "";
@@ -635,9 +635,9 @@ $done(block ? {response: {status: 404, body: ""}} : {});
     http: {
       mitm: ["discardrp.umetrip.com", "sns.umetrip.com", "startup.umetrip.com"],
       "script": [
-        // 开屏
+        // 开屏广告过滤
         {
-          "name": "FocusUmetripSplash",
+          "name": "航旅纵横 · 开屏广告过滤",
           "type": "response",
           "require-body": true,
           "timeout": 3,
@@ -646,9 +646,9 @@ $done(block ? {response: {status: 404, body: ""}} : {});
           "binary-mode": true,
           "match": String.raw`^https://sns\.umetrip\.com/gateway/api/umetrip/native(?:\?.*)?$`,
         },
-        // 开屏
+        // 开屏广告过滤
         {
-          "name": "FocusUmetripSplash",
+          "name": "航旅纵横 · 开屏广告过滤",
           "type": "response",
           "require-body": true,
           "timeout": 3,
@@ -657,9 +657,9 @@ $done(block ? {response: {status: 404, body: ""}} : {});
           "binary-mode": true,
           "match": String.raw`^https://startup\.umetrip\.com/gateway/api/umetrip/native(?:\?.*)?$`,
         },
-        // 开屏
+        // 开屏广告过滤
         {
-          "name": "FocusUmetripSplash",
+          "name": "航旅纵横 · 开屏广告过滤",
           "type": "response",
           "require-body": true,
           "timeout": 3,
@@ -671,7 +671,7 @@ $done(block ? {response: {status: 404, body: ""}} : {});
       ],
     },
     "script-providers": {
-      "FocusUmetripSplash": {payload: String.raw`// 根据本地历史抓包定位开屏业务。保留原始响应头、业务状态和其他字段。
+      "航旅纵横 · 开屏广告过滤": {payload: String.raw`// 根据本地历史抓包定位开屏业务。保留原始响应头、业务状态和其他字段。
 function filterSplash() {
   const h = $request.headers || {};
   const key = Object.keys(h).find(k => k.toLowerCase() === "rpid");
@@ -792,9 +792,9 @@ $done(result);
     http: {
       mitm: ["ad.12306.cn"],
       "script": [
-        // 开屏
+        // 开屏广告过滤
         {
-          "name": "FocusRailSplash0007",
+          "name": "铁路12306 · 开屏广告过滤",
           "type": "request",
           "require-body": true,
           "timeout": 3,
@@ -805,7 +805,7 @@ $done(result);
       ],
     },
     "script-providers": {
-      "FocusRailSplash0007": {payload: String.raw`// placementNo reference: https://github.com/kokoryh/Script/blob/master/js/12306.js via fmz200.
+      "铁路12306 · 开屏广告过滤": {payload: String.raw`// placementNo reference: https://github.com/kokoryh/Script/blob/master/js/12306.js via fmz200.
 let output = {};
 try {
   if ($request.method === "POST" && JSON.parse($request.body).placementNo === "0007") {

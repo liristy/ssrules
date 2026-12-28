@@ -9,7 +9,8 @@
 ### 按应用维护
 
 - 暂停单个应用时，在 `stash_override.js` 的 `STASH_OPTIONS.disabledApps` 中填入分组名，如 `new Set(['哔哩哔哩', '懂球帝'])`。保存后，用未合并过这些规则的基础配置重新生成订阅。原配置已有的规则不会被主动删除。
-- 修改接口时编辑 [build.py](build.py)，在 [sources.json](sources.json) 保留来源，在 [verify.py](verify.py) 添加正反例。内嵌脚本从同目录的 `Focus*.js` 读取。不要手改 JS 末尾的应用分组。
+- 修改接口时编辑 [build.py](build.py)，在 [sources.json](sources.json) 保留来源，在 [verify.py](verify.py) 添加正反例。不要手改 JS 末尾的应用分组。
+- 内嵌脚本采用「应用名 · 功能」命名，如 `盒马 · 开屏视频过滤.js`。构建时按应用名和 `purpose` 生成同名的 Stash 脚本及引用。同一应用多个接口可共用脚本。URL、jq 和 Mock 规则按应用分组，无需创建额外脚本。
 - 在本目录运行 `python -B sync_substore.py`，只更新 `stash_override.js` 中 `BEGIN generated splash apps` 与 `END generated splash apps` 之间的内容。顶部选项与合并函数独立维护。仅检查同步状态可加 `--check`。
 
 ## 在 iPhone 上使用
