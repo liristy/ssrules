@@ -6,5 +6,7 @@ payload:
   - DOMAIN-SUFFIX,sciencedirect.com
   - DOMAIN-SUFFIX,googleapis.com
   - DOMAIN-SUFFIX,anyrouter.top
+  - DOMAIN-SUFFIX,surrit.com
+  - DOMAIN,client-rapi-missav.recombee.com
   - DOMAIN-KEYWORD,zlibrary
   - IP-CIDR,179.255.0.0/16
