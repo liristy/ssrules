@@ -9,6 +9,8 @@ function filterSplash() {
       keys.length > 1 || (keys.length && String(h[keys[0]]).trim() !== business)) return {};
   const src = $response.body;
   if (!src || typeof src.subarray !== "function") return {};
+  // LocalUmetripSplashV2：原抓包限定 sns 和请求头 rpid，不向其他网关放宽条件。
+  const capturedRequest = keys.length === 1 && /^https:\/\/sns\.umetrip\.com(?::443)?\//i.test($request.url || "");
   let envelopeId;
   function markers(start, end) {
     // 按原始 UTF-8 字节匹配，也兼容 JSON 转义的路径和「开屏页」。
@@ -16,9 +18,15 @@ function filterSplash() {
     for (let i = start; i < end; i += 4096)
       text += String.fromCharCode.apply(null, src.subarray(i, Math.min(i + 4096, end)));
     text = text.replace(/\\\//g, "/");
-    const flags = text.match(/"isFullScreen"\s*:\s*(?:"[^"]*"|\w+)/g) || [];
-    const blocked = flags.some(f => !/:\s*(?:true|1|"true"|"1")$/.test(f));
-    const fullCard = flags.length > 0 && text.includes('"contentCardList"') && text.includes('"lottieAndVideo"');
+    // 全屏标记可能位于卡片内嵌的字符串里。显式 false、0 或相互矛盾的值仍放行。
+    if (capturedRequest) text = text.replace(/\\+"/g, '"');
+    const flagPattern = capturedRequest
+      ? /\bisFullScreen\b"?\s*[:=]\s*(?:"[^"]*"|\w+)/g
+      : /"isFullScreen"\s*:\s*(?:"[^"]*"|\w+)/g;
+    const flags = text.match(flagPattern) || [];
+    const blocked = flags.some(f => !/[:=]\s*(?:true|1|"true"|"1")$/.test(f));
+    const hasFlag = flags.length > 0 || (capturedRequest && /\bisFullScreen\b/.test(text));
+    const fullCard = hasFlag && text.includes('"contentCardList"') && text.includes('"lottieAndVideo"');
     const asset = /\/fs\/advert\/polite(?:[^a-zA-Z0-9_-]|$)/.test(text);
     const label = text.includes("\xe5\xbc\x80\xe5\xb1\x8f\xe9\xa1\xb5") || /\\u5f00\\u5c4f\\u9875/i.test(text);
     const launch = !blocked && label && /ADVERT|advert_/.test(text) && asset;
@@ -52,10 +60,13 @@ function filterSplash() {
       else if (wire === 2) {
         const size = read(), limit = pos + size;
         if (limit > end) throw Error("truncated field");
-        // 部分请求没有 rpid。响应最外层的字段 5 可独立确认业务号。
+        // 抓包版以 rpid 为准，只有能确认是七位业务号的字段 5 才参与交叉检查。
         if (level === 0 && id === 5) {
-          if (envelopeId !== undefined || size !== business.length) throw Error("ambiguous business id");
-          envelopeId = String.fromCharCode.apply(null, src.subarray(pos, limit));
+          const value = size === business.length ? String.fromCharCode.apply(null, src.subarray(pos, limit)) : "";
+          if (/^\d{7}$/.test(value)) {
+            if (envelopeId !== undefined) throw Error("duplicate business id");
+            envelopeId = value;
+          } else if (!capturedRequest) return null;
         }
         if (id === path[level] && size > 0) {
           if (level === path.length - 1) {
@@ -70,7 +81,9 @@ function filterSplash() {
             // 每个 7.1 独立判断。多张卡片时只做末级删除，不跨卡拼接标记。
             const current = level === 1 ? {count: 0, asset: false} : slot;
             const child = rewrite(pos, limit, level + 1, current);
-            if (level === 1 && (current.count === 0 || (current.count === 1 && current.asset)) &&
+            // 抓包版已定位到具体素材时，保留整个广告位的其余配置。
+            if (level === 1 && !(capturedRequest && child !== null) &&
+                (current.count === 0 || (current.count === 1 && current.asset)) &&
                 markers(pos, limit).launch) {
               copy(from);
               copied = limit;

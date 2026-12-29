@@ -38,7 +38,7 @@ const msg=inner=>Uint8Array.from([7,1,3,5].reduceRight((acc,id)=>field(id,acc),i
 const ad=field(8,bytes('{"contentCardList":[],"isFullScreen":true,"lottieAndVideo":1}'));
 const other=field(8,bytes('{"contentCardList":[],"title":"flight"}'));
 const trip=(body,rpid='1000019',status=200)=>run('航旅纵横 · 开屏广告过滤',
-  {method:'POST',headers:rpid===null ? {} : {RPID:rpid}},{status,body});
+  {method:'POST',url:'https://sns.umetrip.com/gateway/api/umetrip/native',headers:rpid===null ? {} : {RPID:rpid}},{status,body});
 const mixed=msg([...ad,...other]);
 assert.deepEqual(trip(mixed).body,msg(other));
 untouched(trip(mixed,'1000002'));
@@ -58,6 +58,26 @@ untouched(trip(envelope(mixed,'1000002')));
 untouched(trip(envelope(envelope(mixed)),null));
 const asset = '开屏页 ADVERT /fs/advert/polite/' + 'a'.repeat(132);
 const card = s => field(8,bytes(s));
+// LocalUmetripSplashV2 的三项同卡特征，模拟嵌套 JSON 和非标准字段格式。
+const captureCard = extra => card(JSON.stringify({contentCardList:[],extra,lottieAndVideo:1}));
+for (const extra of ['{"isFullScreen":true}', 'isFullScreen=1', 'isFullScreen']) {
+  const body = msg([...other,...captureCard(extra),...other]);
+  assert.deepEqual(trip(body).body,msg([...other,...other]),extra);
+  for (const id of ['1000002','1120001','1120002',null]) untouched(trip(body,id));
+  untouched(trip(envelope(body,'1000002')));
+  untouched(trip(envelope(body),null));
+  assert.deepEqual(trip(envelope(body,'other')).body,envelope(msg([...other,...other]),'other'));
+  assert.deepEqual(trip(envelope(body,'unknown')).body,envelope(msg([...other,...other]),'unknown'));
+  for (const host of ['startup','discardrp','home']) {
+    untouched(run('航旅纵横 · 开屏广告过滤',
+      {method:'POST',url:'https://'+host+'.umetrip.com/gateway/api/umetrip/native',headers:{rpid:'1000019'}},
+      {status:200,body}));
+  }
+}
+for (const extra of ['{"isFullScreen":false}', 'isFullScreen=0','isFullScreenExtra','no flag']) {
+  untouched(trip(msg(captureCard(extra))));
+}
+untouched(trip(msg([...other,...card('isFullScreen "lottieAndVideo"')])));
 const withAsset = msg([...other,...card(asset),...other]);
 assert.deepEqual(trip(withAsset).body,msg([...other,...other]));
 for (const s of ['ADVERT /fs/advert/polite/', '开屏页 ADVERT', '开屏页 /fs/advert/polite/',
@@ -72,6 +92,10 @@ const image = field(6,bytes('https://oss.umetrip.com/fs/advert/polite/' + 'b'.re
 const plainSlot = slot(field(2,bytes('行程')),kind,image);
 const splashSlot = slot(label,kind,image);
 const inline = items => field(3,field(5,items));
+const withSettings = items => feed(slot(label,kind,inline(items),field(6,bytes('keep settings'))));
+const oldCard = card(JSON.stringify({contentCardList:[],lottieAndVideo:1,
+  flags:'{"isFullScreen":true}',url:'/fs/advert/polite/1'}));
+assert.deepEqual(trip(withSettings(oldCard)).body,withSettings([]));
 assert.deepEqual(trip(feed(plainSlot,splashSlot,plainSlot),null).body,feed(plainSlot,plainSlot));
 assert.deepEqual(trip(feed(splashSlot),null).body,feed());
 assert.deepEqual(trip(feed(slot(label,kind,inline(card('/fs/advert/polite/1'))))).body,feed());
