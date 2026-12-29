@@ -34,10 +34,10 @@
 | 美团 | openscreen、startpicture | — |
 | 网上国网 | 两个主机的 bootpageoutter 路径 | — |
 | 肯德基 | apphome5 和 apphome6 的启动配置 | — |
-| 携程旅行 | 旧版 _ma.gif，tripAds 仅移除带 splashExtra 对象的素材 | — |
+| 携程旅行 | 旧版 _ma.gif，tripAds 和 getAdsList 中带 splashExtra 对象的素材 | — |
 | 招商银行 | getmarketconfig | — |
 | 中国电信 | 欢迎页启动动画 | — |
-| 铁路12306 | 仅处理 POST 请求中的 0007 广告位 | — |
+| 铁路12306 | 仅为 POST 请求中的 0007 广告位返回占位素材 | — |
 | 高德地图 | 开屏请求和两个配置字段 | 打车运营弹窗字段 |
 | 贝壳 | 启动页及初始化中的 bootpage | — |
 | 哔哩哔哩 | 开屏列表本地返回空配置，处理展示、活动和品牌开屏素材 | — |
@@ -52,7 +52,7 @@
 | 蜻蜓FM | 两个独立开屏广告主机的 HTTPS 请求 | — |
 | 小红书 | 启动配置、广告组 | 惊喜盒子样式和营销触发，不拦用户提交操作 |
 | 淘宝 | 启动广告位、启动容器及素材路径有开屏标记的活动模板 | — |
-| 航旅纵横 | 仅业务号 1000019 内带全屏标志的素材卡片 | — |
+| 航旅纵横 | 仅业务号 1000019 内带全屏标志或明确开屏标记的素材卡片 | — |
 | 微博 | 实时开屏及预加载素材 | — |
 | 微信小程序 | 中油好客 | 中油好客、易捷加油 |
 | 小黑盒 | 启动广告接口 | — |
@@ -64,6 +64,10 @@
 规则按 URL 或特定字段识别，无法保证所有版本均有效。盒马按文件路径、客户端和视频起始字节判断，同样特征的普通视频可能误拦。叮咚按已观察的预加载参数组合识别，华住会与转转按弹窗接口识别，若上游在同一接口投放业务通知，也可能受影响。未加入通用弹窗屏蔽、证书绕过、页面整理或第三方远程脚本。
 
 ## 来源与维护
+
+- **铁路12306** 参考 [RuCu6、可莉的插件](https://hub.kelee.one/plugins/12306_remove_ads.lpx)和 [fmz200 引用的 kokoryh 脚本](https://github.com/kokoryh/Script/blob/master/js/12306.js)。对 ad.12306.cn 的 getAdList 识别 0007，以单条无有效下载地址的占位素材响应。保留 G0054 和其他广告位，不处理购票网关。
+- **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。仅处理 sns、startup、discardrp 三个主机。用请求头 rpid 或响应外层字段 5 确认业务号，两者冲突则放行。只在单张卡片中识别全屏视频，或同时出现「开屏页」、广告标记和素材路径的开屏广告。不整段拒绝网关或图片域名。
+- **携程旅行** 对照 [fmz200 携程条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7336)、[智行共用域名的 scjson 路径](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764)和 [blackmatrix7 的接口清单](https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L812)。只在 seats 或 data.seats 的广告列表中移除 creativeMaterial.splashExtra 为对象或可解析为对象的素材。其余素材保留，无法识别的结构放行。未确认当前携程版本使用哪条路径。
 
 知乎对照了[可莉的知乎插件](https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx)和 [fmz200 的开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719)。只对 api.zhihu.com 的两个开屏路径返回空对象，保留首页横幅、回答页和通用广告样式接口。若仍有开屏广告，在 Stash 请求记录中检查 /commercial_api/ 下的路径、端口和响应。仅看到域名时先核对当前订阅和 MITM。
 

@@ -45,7 +45,11 @@
     "author": "奶思（fmz200）",
     "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7341",
     "version": "2026-12-27",
-    "references": []
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764",
+      "https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L92",
+      "https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L814"
+    ]
   },
   "招商银行": {
     "author": "奶思（fmz200）",
@@ -63,7 +67,11 @@
     "author": "RuCu6, 可莉🅥",
     "url": "https://hub.kelee.one/plugins/12306_remove_ads.lpx",
     "version": "2026-10-02",
-    "references": []
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7937",
+      "https://github.com/kokoryh/Script/blob/master/js/12306.js",
+      "https://hub.kelee.one/js/12306/12306_remove_splashscreen_ads.js"
+    ]
   },
   "高德地图": {
     "author": "可莉🅥",
@@ -163,7 +171,12 @@
     "author": "佚名",
     "url": "https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx",
     "version": "2026-10-02",
-    "references": []
+    "references": [
+      "https://hub.kelee.one/js/Umetrip/Umetrip_remove_ads.js",
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L5286",
+      "https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js",
+      "https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride"
+    ]
   },
   "微博": {
     "author": "RuCu6, zmqcherish",

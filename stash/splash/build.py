@@ -7,6 +7,7 @@ import yaml
 HERE = Path(__file__).resolve().parent
 SOURCES = json.loads((HERE / 'sources.json').read_text(encoding='utf-8'))
 END = r'/?(?:\?.*)?$'
+WEB_PORT = r'(?::(?:80|443))?'
 MTOP = r'(?:/[\d.]+)?' + END
 
 
@@ -57,7 +58,8 @@ class Pack:
         self.sections[section].append(rule)
         self.cases.append((app, purpose, section, pattern, url))
 
-    def script(self, app, kind, host, path, example, *, purpose='开屏广告过滤', binary=False, read=True):
+    def script(self, app, kind, host, path, example, *, purpose='开屏广告过滤', binary=False, read=True,
+               allow_http=False, end=END):
         name = f'{app} · {purpose}'
         if name not in self.providers:
             self.providers[name] = {'payload': Block((HERE / (name + '.js')).read_text(encoding='utf-8'))}
@@ -66,7 +68,7 @@ class Pack:
             binding['max-size'] = 262144 if binary else 65536
         if binary:
             binding['binary-mode'] = True
-        self.add(app, purpose, host, path, example, binding, end=r'(?:\?.*)?$')
+        self.add(app, purpose, host, path, example, binding, end=end, allow_http=allow_http)
 
     def render(self):
         header = ['# 仅供个人使用，不用于商业用途。由 stash/splash/build.py 生成。',
@@ -160,7 +162,7 @@ add('京东', '启动图片', 'api.m.jd.com', r'/client\.action\?(?:[^&]+&)*func
 
 main.script('盒马', 'request','wdk-unity.alibabausercontent.com',
             r'/frontend/common/[0-9]{8}/[0-9a-fA-F]{32}\.mp4',
-            '/frontend/common/20261228/' + 'a'*32 + '.mp4',purpose='开屏视频过滤',read=False)
+            '/frontend/common/20261228/' + 'a'*32 + '.mp4',purpose='开屏视频过滤',read=False,end=r'(?:\?.*)?$')
 for host in ['api.pinduoduo.com','api.yangkeduo.com']:
     add('拼多多', '开屏', host, '/api/cappuccino/splash', '/api/cappuccino/splash?version=1')
 for host in ['adlaunch.qtfm.cn','adlaunch.qingting.fm']:
@@ -183,8 +185,8 @@ add('淘宝','开屏容器','guide-acs.m.taobao.com',r'/gw/mtop\.taobao\.wireles
     '.data.containers.splash_home_base.base.sections |= map(if type != "object" then . elif (.bizData | type) != "object" then . elif (.bizData["taobao-splash"] | type) != "object" then . elif (.bizData["taobao-splash"].data | type) == "array" '
     'then .bizData["taobao-splash"].data = [] else . end) else . end',end=MTOP)
 for host in ('sns.umetrip.com','startup.umetrip.com','discardrp.umetrip.com'):
-    main.script('航旅纵横','response',host,'/gateway/api/umetrip/native',
-                '/gateway/api/umetrip/native',binary=True)
+    main.script('航旅纵横', 'response', host, WEB_PORT + '/gateway/api/umetrip/native',
+                '/gateway/api/umetrip/native', binary=True, allow_http=True)
 
 add('微博','实时开屏','bootrealtime.uve.weibo.com',r'/v\d/ad/realtime','/v3/ad/realtime?app=1',allow_http=True)
 add('微博','开屏预加载','bootpreload.uve.weibo.com',r'/v\d/ad/preload','/v1/ad/preload',
@@ -205,7 +207,8 @@ add('转转','回收营销弹窗','app.zhuanzhuan.com','/zzopen/zzbmlogic/queryF
     '/zzopen/zzbmlogic/queryFrontPageWindowInfo?v=1')
 
 # The shared endpoint also serves a header banner. Only placement 0007 may short-circuit it.
-main.script('铁路12306','request','ad.12306.cn','/ad/ser/getAdList','/ad/ser/getAdList')
+main.script('铁路12306', 'request', 'ad.12306.cn', WEB_PORT + '/ad/ser/getAdList',
+            '/ad/ser/getAdList', allow_http=True)
 
 # fmz200/wool_scripts Loon/plugin/blockAds.plugin, 2026-12-27.
 # Deliberately exclude whole CDN domains and page-wide cleanup scripts.
@@ -231,13 +234,18 @@ add('招商银行','开屏配置','webappcfg.paas.cmbchina.com',r'/v\d/func/getm
 add('中国电信','启动动画','zt-app.go189.cn',
     r'/zt-app/welcome/[^?#]*Animation(?:\.(?:gif|png|jpg|webp|json|mp4))?',
     '/zt-app/welcome/ios/launchAnimation.gif','reject-200',allow_http=True)
-add('携程旅行','开屏广告','ma-adx.ctrip.com',r'/_ma\.gif','/_ma.gif?id=1','reject-200',allow_http=True)
-add('携程旅行','只移除带开屏标记的素材','m.ctrip.com','/restapi/soa2/13916/json/tripAds',
+add('携程旅行', '开屏广告', 'ma-adx.ctrip.com', WEB_PORT + r'/_ma\.gif',
+    '/_ma.gif?id=1', 'reject-200', allow_http=True)
+# Shared ad inventory: never reject a whole response or remove non-splash seats.
+ctrip_inventory = r'/restapi/soa2/(?:13916/(?:(?:sc)?json/)?tripAds|[0-9]+/json/getAdsList)'
+add('携程旅行', '只移除带开屏标记的素材', 'm.ctrip.com', WEB_PORT + ctrip_inventory,
     '/restapi/soa2/13916/json/tripAds?os=ios',
-    'response-jq if (.seats | type) == "array" then .seats |= map('
-    'if type == "object" and (.ads | type) == "array" then .ads |= map('
-    'select((try (.creativeMaterial.splashExtra | type) catch "unknown") != "object")) '
-    'else . end) else . end',allow_http=True)
+    'response-jq def splash: try (.creativeMaterial.splashExtra | '
+    'if type == "string" then fromjson else . end | type == "object") catch false; '
+    'def clean: if type == "object" and (.seats | type) == "array" then .seats |= map('
+    'if type == "object" and (.ads | type) == "array" then .ads |= map(select(splash | not)) '
+    'else . end) else . end; clean | if (.data | type) == "object" then .data |= clean else . end',
+    allow_http=True)
 add('叮咚买菜','我的页弹窗','maicai.api.ddxq.mobi','/homeApi/queryMyPagePopup','/homeApi/queryMyPagePopup')
 add('闲鱼','旧版开屏','acs.m.taobao.com',r'/gw/mtop\.taobao\.idle\.home\.welcome',
     '/gw/mtop.taobao.idle.home.welcome/1.0/',end=MTOP)

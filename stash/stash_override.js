@@ -511,11 +511,11 @@ const STASH_SPLASH_APPS = {
       mitm: ["m.ctrip.com", "ma-adx.ctrip.com"],
       "url-rewrite": [
         // 开屏广告
-        String.raw`^https?://ma-adx\.ctrip\.com/_ma\.gif/?(?:\?.*)?$ - reject-200`,
+        String.raw`^https?://ma-adx\.ctrip\.com(?::(?:80|443))?/_ma\.gif/?(?:\?.*)?$ - reject-200`,
       ],
       "body-rewrite": [
         // 只移除带开屏标记的素材
-        String.raw`^https?://m\.ctrip\.com/restapi/soa2/13916/json/tripAds/?(?:\?.*)?$ response-jq if type == "object" then . as $orig | (try (if (.seats | type) == "array" then .seats |= map(if type == "object" and (.ads | type) == "array" then .ads |= map(select((try (.creativeMaterial.splashExtra | type) catch "unknown") != "object")) else . end) else . end) catch $orig) // $orig else . end`,
+        String.raw`^https?://m\.ctrip\.com(?::(?:80|443))?/restapi/soa2/(?:13916/(?:(?:sc)?json/)?tripAds|[0-9]+/json/getAdsList)/?(?:\?.*)?$ response-jq if type == "object" then . as $orig | (try (def splash: try (.creativeMaterial.splashExtra | if type == "string" then fromjson else . end | type == "object") catch false; def clean: if type == "object" and (.seats | type) == "array" then .seats |= map(if type == "object" and (.ads | type) == "array" then .ads |= map(select(splash | not)) else . end) else . end; clean | if (.data | type) == "object" then .data |= clean else . end) catch $orig) // $orig else . end`,
       ],
     },
   },
@@ -644,7 +644,7 @@ $done(block ? {response: {status: 404, body: ""}} : {});
           "engine": "jsc",
           "max-size": 262144,
           "binary-mode": true,
-          "match": String.raw`^https://sns\.umetrip\.com/gateway/api/umetrip/native(?:\?.*)?$`,
+          "match": String.raw`^https?://sns\.umetrip\.com(?::(?:80|443))?/gateway/api/umetrip/native/?(?:\?.*)?$`,
         },
         // 开屏广告过滤
         {
@@ -655,7 +655,7 @@ $done(block ? {response: {status: 404, body: ""}} : {});
           "engine": "jsc",
           "max-size": 262144,
           "binary-mode": true,
-          "match": String.raw`^https://startup\.umetrip\.com/gateway/api/umetrip/native(?:\?.*)?$`,
+          "match": String.raw`^https?://startup\.umetrip\.com(?::(?:80|443))?/gateway/api/umetrip/native/?(?:\?.*)?$`,
         },
         // 开屏广告过滤
         {
@@ -666,7 +666,7 @@ $done(block ? {response: {status: 404, body: ""}} : {});
           "engine": "jsc",
           "max-size": 262144,
           "binary-mode": true,
-          "match": String.raw`^https://discardrp\.umetrip\.com/gateway/api/umetrip/native(?:\?.*)?$`,
+          "match": String.raw`^https?://discardrp\.umetrip\.com(?::(?:80|443))?/gateway/api/umetrip/native/?(?:\?.*)?$`,
         },
       ],
     },
@@ -674,10 +674,25 @@ $done(block ? {response: {status: 404, body: ""}} : {});
       "航旅纵横 · 开屏广告过滤": {payload: String.raw`// 根据本地历史抓包定位开屏业务。保留原始响应头、业务状态和其他字段。
 function filterSplash() {
   const h = $request.headers || {};
-  const key = Object.keys(h).find(k => k.toLowerCase() === "rpid");
-  if ($request.method !== "POST" || !key || String(h[key]).trim() !== "1000019" ||
-      Number($response.status) !== 200 || !$response.body) return {};
+  const keys = Object.keys(h).filter(k => k.toLowerCase() === "rpid");
+  const business = "1000019";
+  if ($request.method !== "POST" || Number($response.status) !== 200 ||
+      keys.length > 1 || (keys.length && String(h[keys[0]]).trim() !== business)) return {};
   const src = $response.body;
+  if (!src || typeof src.subarray !== "function") return {};
+  let envelopeId;
+  function isSplash(start, end) {
+    // 只检查当前卡片。直接按字节匹配 UTF-8「开屏页」，无需额外解码库。
+    let text = "";
+    for (let i = start; i < end; i += 4096)
+      text += String.fromCharCode.apply(null, src.subarray(i, Math.min(i + 4096, end)));
+    const flags = text.match(/"isFullScreen"\s*:\s*(?:"[^"]*"|\w+)/g) || [];
+    if (flags.some(f => !/:\s*(?:true|1|"true"|"1")$/.test(f))) return false;
+    const fullCard = flags.length && text.includes('"contentCardList"') && text.includes('"lottieAndVideo"');
+    const launchAsset = text.includes("\xe5\xbc\x80\xe5\xb1\x8f\xe9\xa1\xb5") &&
+      /ADVERT|advert_/.test(text) && text.includes("/fs/advert/polite");
+    return fullCard || launchAsset;
+  }
   // Protobuf 包装层 → 业务数据 → 广告位 → 展示配置 → 素材卡片。
   const path = [7, 1, 3, 5, 8];
   function rewrite(start, end, level) {
@@ -706,15 +721,14 @@ function filterSplash() {
       else if (wire === 2) {
         const size = read(), limit = pos + size;
         if (limit > end) throw Error("truncated field");
+        // 部分请求没有 rpid。响应最外层的字段 5 可独立确认业务号。
+        if (level === 0 && id === 5) {
+          if (envelopeId !== undefined || size !== business.length) throw Error("ambiguous business id");
+          envelopeId = String.fromCharCode.apply(null, src.subarray(pos, limit));
+        }
         if (id === path[level] && size > 0) {
           if (level === path.length - 1) {
-            let text = "";
-            for (let i = pos; i < limit; i += 4096)
-              text += String.fromCharCode.apply(null, src.subarray(i, Math.min(i + 4096, limit)));
-            // A flag that is missing, false, or ambiguous is not an affirmative match.
-            const flags = text.match(/"isFullScreen"\s*:\s*(?:"[^"]*"|\w+)/g) || [];
-            if (text.includes('"contentCardList"') && text.includes('"lottieAndVideo"') &&
-                flags.length > 0 && flags.every(f => /:\s*(?:true|1|"true"|"1")$/.test(f))) {
+            if (isSplash(pos, limit)) {
               copy(from);
               copied = limit;
             }
@@ -739,6 +753,7 @@ function filterSplash() {
     return out;
   }
   const body = rewrite(0, src.length, 0);
+  if ((!keys.length || envelopeId !== undefined) && envelopeId !== business) return {};
   return body === null ? {} : {body: new Uint8Array(body)};
 }
 let result = {};
@@ -800,17 +815,26 @@ $done(result);
           "timeout": 3,
           "engine": "jsc",
           "max-size": 65536,
-          "match": String.raw`^https://ad\.12306\.cn/ad/ser/getAdList(?:\?.*)?$`,
+          "match": String.raw`^https?://ad\.12306\.cn(?::(?:80|443))?/ad/ser/getAdList/?(?:\?.*)?$`,
         },
       ],
     },
     "script-providers": {
-      "铁路12306 · 开屏广告过滤": {payload: String.raw`// placementNo reference: https://github.com/kokoryh/Script/blob/master/js/12306.js via fmz200.
+      "铁路12306 · 开屏广告过滤": {payload: String.raw`// 参考 kokoryh/Script 的 0007 占位响应。G0054 等其他广告位原样放行。
 let output = {};
 try {
   if ($request.method === "POST" && JSON.parse($request.body).placementNo === "0007") {
-    output.response = {status: 200, headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({code:"00", materialsList:[], advertParam:{skipTime:0}})};
+    // 沿用上游的单条占位格式，h 不是可下载的广告 URL。
+    const splash = {
+      code: "00",
+      materialsList: [{billMaterialsId: "255", creativeType: 1, filePath: "h"}],
+      advertParam: {skipTime: 1}
+    };
+    output.response = {
+      status: 200,
+      headers: {"Content-Type": "application/json", "Cache-Control": "no-store"},
+      body: JSON.stringify(splash)
+    };
   }
 } catch (_) {}
 $done(output);

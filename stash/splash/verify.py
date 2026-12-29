@@ -34,7 +34,12 @@ banner = {'creativeMaterial':{'carousel':True,'splashExtra':None}}
 launch = {'creativeMaterial':{'splashExtra':{'duration':3}}}
 def trip(items):
     return {'seats':[{'ads':items,'id':1},{'ads':[banner]},None,{'ads':'bad'}],'header':'keep'}
-examples['tripAds'] = (trip([launch,banner,None,42]),trip([banner,None,42]))
+encoded = {'creativeMaterial': {'splashExtra': '{"duration":3}'}}
+ordinary = [banner, None, 42, {'creativeMaterial':{'splashExtra':'invalid'}},
+            {'creativeMaterial':{'splashExtra':'false'}}, {'creativeMaterial':{'splashExtra':[]}}]
+def inventory(items):
+    return trip(items) | {'data':trip(items), 'orders':[launch], 'flights':[banner]}
+examples['tripAds'] = (inventory([launch,encoded,*ordinary]),inventory(ordinary))
 def jd(filtered):
     promo = {'title':'限时特惠'}
     normal = [{'title':'立即领券前需登录验证'}, {'title':'订单支付提醒'}, {'title':'系统通知'},None]
@@ -67,11 +72,20 @@ res.kfc.com.cn/CRM/kfcad/apphome5/apphomeMenu
 webappcfg.paas.cmbchina.com/v1/func/login
 zt-app.go189.cn/zt-app/home/otherAnimation.gif
 m.ctrip.com/restapi/soa2/13916/json/tripOrders
+m.ctrip.com/restapi/soa2/13916/json/tripAdsMore
+m.ctrip.com/restapi/soa2/13916/scjson/tripAds/extra
+m.ctrip.com/restapi/soa2/13916/json/getAdsListBackup
+m.ctrip.com/restapi/soa2/13916/json/getTimeZoneServerIpList
+m.ctrip.com/restapi/soa2/12345/json/tripAds
+ma-adx.ctrip.com/_ma.gif.png
 api.zhihu.com/bazaar/float_window
 edith.rnote.com/api/sns/v1/surprisebox/open
 edith.rnote.com/api/sns/v1/surprisebox/submit_action
 acs.m.taobao.com/gw/mtop.taobao.idle.home.welcomeMore/1.0/
 home.umetrip.com/gateway/api/umetrip/native
+startup.umetrip.com/gateway/api/umetrip/native/extra
+sns.umetrip.com:443/gateway/api/umetrip/nativeOther
+oss.umetrip.com/fs/advert/polite/banner
 app.bilibili.com/x/v2/feed/index
 app.bilibili.com/x/v2/splash/listMore
 app.bilibili.com/x/v2/splash/list/extra
@@ -115,6 +129,8 @@ bootrealtime.uve.weibo.com/v3/ad/realtime_video
 m5.amap.com/ws/shield/search/poi/detail
 api.weibo.cn/2/video/full_screen_stream
 ad.12306.cn/ad/ser/getAdListMore
+ad.12306.cn:8443/ad/ser/getAdList
+ad.12306.cn/ad/ser/getAdList/extra
 api.xiaoheihe.cn/account/login
 app.zhuanzhuan.com/zzopen/payment/auth
 mobile.12306.cn/otsmobile/app/mgs/mgw.htm
@@ -143,6 +159,21 @@ for endpoint in ('launch_v2', 'real_time_launch_v2'):
             hits = [row for row in http['url-rewrite'] if re.search(row.split()[0], url)]
             assert len(hits) == 1 and hits[0].endswith(' - reject-dict'), url
 print('Zhihu launch and real-time launch routing OK')
+travel = [
+    ('铁路12306', 'ad.12306.cn', '/ad/ser/getAdList', 'script'),
+    ('携程旅行', 'ma-adx.ctrip.com', '/_ma.gif', 'url-rewrite'),
+    *(('携程旅行', 'm.ctrip.com', '/restapi/soa2/' + path, 'body-rewrite')
+      for path in ('13916/json/tripAds','13916/scjson/tripAds','13916/tripAds','12345/json/getAdsList')),
+    *(('航旅纵横', host + '.umetrip.com', '/gateway/api/umetrip/native', 'script')
+      for host in ('startup','discardrp','sns')),
+]
+for app, host, path, section in travel:
+    for scheme, port in [('http',''),('http',':80'),('https',''),('https',':443')]:
+        for suffix in ('', '/', '?os=ios', '/?os=ios&v=1'):
+            url = f'{scheme}://{host}{port}{path}{suffix}'
+            hits = [(c[0],c[2]) for c in main.cases if re.search(c[3], url)]
+            assert hits == [(app,section)], (url,hits)
+print('Travel splash URL variants OK')
 hosts = set(http['mitm'])
 assert all(re.fullmatch('[a-z0-9.-]+',h) for h in hosts)
 assert {k['name'] for k in http.get('script',[])} == set(doc.get('script-providers',{}))

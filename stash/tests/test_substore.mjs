@@ -84,6 +84,23 @@ assert.equal(input.$content, once, 'same override must not duplicate entries');
 const clean = {...base, http: {}, 'script-providers': {}};
 const cleanMerged = await context.stashMergePlugins(clean);
 assert.deepEqual(JSON.parse(JSON.stringify(cleanMerged.http.script)), allScripts, 'readable names must survive merging');
+const travelCases = [
+  ['铁路12306', 'http://ad.12306.cn/ad/ser/getAdList', 'request'],
+  ['航旅纵横', 'https://sns.umetrip.com:443/gateway/api/umetrip/native/', 'response'],
+  ['携程旅行', 'https://m.ctrip.com/restapi/soa2/13916/scjson/tripAds', 'body-rewrite'],
+];
+for (const [disabled] of travelCases) {
+  options.disabledApps.add(disabled);
+  const {http} = await context.stashMergePlugins(clean);
+  options.disabledApps.clear();
+  for (const [app, url, type] of travelCases) {
+    assert.equal(http.mitm.includes(new URL(url).hostname), app !== disabled, app);
+    const matches = type === 'body-rewrite'
+      ? http['body-rewrite'].filter(row => new RegExp(row.split(' ')[0]).test(url))
+      : http.script.filter(row => row.type === type && row.name.startsWith(app) && new RegExp(row.match).test(url));
+    assert.equal(matches.length, app === disabled ? 0 : 1, url);
+  }
+}
 const sameProvider = {...clean, 'script-providers': patch['script-providers']};
 const sameMerged = await context.stashMergePlugins(sameProvider);
 assert.deepEqual(JSON.parse(JSON.stringify(sameMerged['script-providers'])), allProviders, 'identical providers must reuse names');
