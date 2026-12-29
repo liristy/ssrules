@@ -192,16 +192,6 @@ proxy-groups:
       - DIRECT
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/refs/heads/master/Color/Paypal.png
-  - name: TikTok
-    type: select
-    proxies:
-      - AUTO
-      - Verizon
-      - DMIT
-      - PROXY
-      - DIRECT
-    icon: >-
-      https://raw.githubusercontent.com/Orz-3/mini/master/Color/TikTok.png
   - name: Emby
     type: select
     proxies:
@@ -590,7 +580,7 @@ rules:
   - RULE-SET,OpenAI,OpenAI
   - RULE-SET,Grok,OpenAI
   - RULE-SET,Gemini,OpenAI
-  - RULE-SET,TikTok,TikTok
+  - RULE-SET,TikTok,Media
   - RULE-SET,Emby,Emby
   # AI、TikTok 和 Emby 优先。先匹配明确的媒体主机，再排除合集中的共享域名。
   - RULE-SET,Media_Domain,Media

@@ -6,15 +6,15 @@
 
 ## 服务分流
 
-Mihomo 的 Google 使用 blackmatrix7 规则集，TikTok 使用本仓库维护的 [TikTok.yaml](rules/TikTok.yaml)，两者均可独立选择策略，默认使用 AUTO，策略组与匹配规则中，Google 位于 Apple 前，TikTok 位于 Emby 前。
+Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUTO`。Google 策略组和匹配规则均位于 Apple 之前。
 
 `OpenAI` 策略组承接桌面 AI 进程、OpenAI、Grok 和 Gemini。OpenAI 和 Gemini 使用 blackmatrix7 的上游规则，[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。Gemini 优先于通用 Google 分流。
 
 [桌面 AI 进程规则](rules/AI_Process.yaml)由主配置以 `AI_Process` classical 集合引用，统一进入 `OpenAI` 策略组，包含 Claude UDP 123 组合规则、Claude Code 和 Codex 的原生进程名。保持 `find-process-mode: strict`，更新主配置即可加载，规则适用于运行客户端的本机，按日志识别到的实际进程名匹配。旧 Node.js 安装需按独立路径补充 `PROCESS-PATH`，不启用通用 `node.exe` 分流。
 
-[DirectRevise](rules/DirectRevise.yaml) 将 `snssdk.com` 及其子域交给直连策略。TikTok 专属规则在隐私和广告拦截之后匹配。
+[DirectRevise](rules/DirectRevise.yaml) 将 `snssdk.com` 及其子域交给直连策略。
 
-本地 TikTok 集合基于 blackmatrix7，并按 [v2fly 的 TikTok 集合](https://github.com/v2fly/domain-list-community/blob/master/data/tiktok)补充 CDN 与登录静态资源域，保留关键词和进程匹配，使用 `behavior: classical`。具体条目和来源见文件注释，上游许可证保存在 [licenses/](licenses/)。后续维护直接修改该文件。Mihomo 与转换后的 Stash 共用该集合，广告拦截及直连修正仍优先。
+Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后走 `Media` 策略组，默认使用 `AUTO`。该集合基于 blackmatrix7，并按 [v2fly 的 TikTok 集合](https://github.com/v2fly/domain-list-community/blob/master/data/tiktok)补充 CDN 与登录静态资源域，保留关键词和进程匹配，使用 `behavior: classical`。具体条目和来源见文件注释，上游许可证保存在 [licenses/](licenses/)。后续维护直接修改该文件。
 
 ## 匹配顺序
 
