@@ -22,11 +22,11 @@ assert.equal(vm.runInContext('[...STASH_OPTIONS.disabledApps].every(name => Obje
 options.disabledApps.clear();
 const splash = JSON.parse(JSON.stringify(context.stashSplashPopup()));
 assert.equal(vm.runInContext('Object.keys(STASH_SPLASH_APPS).length', context), 31);
-assert.equal(splash.http.mitm.length, 49);
+assert.equal(splash.http.mitm.length, 50);
 assert.equal(splash.http['url-rewrite'].length, 48);
 assert.equal(splash.http['body-rewrite'].length, 15);
 assert.equal(splash.http.mock.length, 1);
-assert.equal(splash.http.script.length, 5);
+assert.equal(splash.http.script.length, 6);
 assert.equal(Object.keys(splash['script-providers']).length, 3);
 const allScripts = [...patch.http.script, ...splash.http.script];
 const allProviders = {...patch['script-providers'], ...splash['script-providers']};
@@ -87,9 +87,10 @@ assert.deepEqual(JSON.parse(JSON.stringify(cleanMerged.http.script)), allScripts
 const travelCases = [
   ['铁路12306', 'http://ad.12306.cn/ad/ser/getAdList', 'request'],
   ['航旅纵横', 'https://sns.umetrip.com:443/gateway/api/umetrip/native/', 'response'],
+  ['航旅纵横', 'http://home.umetrip.com/gateway/api/umetrip/native', 'response'],
   ['携程旅行', 'https://m.ctrip.com/restapi/soa2/13916/scjson/tripAds', 'body-rewrite'],
 ];
-for (const [disabled] of travelCases) {
+for (const disabled of new Set(travelCases.map(([app]) => app))) {
   options.disabledApps.add(disabled);
   const {http} = await context.stashMergePlugins(clean);
   options.disabledApps.clear();
@@ -113,7 +114,7 @@ const withLocal = JSON.parse(JSON.stringify(await context.stashMergePlugins(loca
 assert.deepEqual(withLocal.http.mock.at(-1), customMock);
 assert.equal(withLocal.http['body-rewrite'].at(-1), customBody);
 assert.deepEqual(withLocal['script-providers'][travelScript], customProvider);
-assert.equal(withLocal.http.script.filter(row => row.name===travelScript+'（功能增强）').length, 3);
+assert.equal(withLocal.http.script.filter(row => row.name===travelScript+'（功能增强）').length, 4);
 assert.deepEqual(JSON.parse(JSON.stringify(await context.stashMergePlugins(withLocal))), withLocal);
 options.disabledApps.add('哔哩哔哩').add('航旅纵横');
 const partial = await context.stashMergePlugins(clean);

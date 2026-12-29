@@ -7,9 +7,9 @@ import jq
 from build import main, HERE, SOURCES
 
 assert set(SOURCES) == {case[0] for case in main.cases}
-assert len(set(main.hosts)) == 49
+assert len(set(main.hosts)) == 50
 assert len({c[0] for c in main.cases}) == 31
-assert not {'apimg.qunliao.info','oss.umetrip.com','home.umetrip.com','img.meituan.net'}.intersection(main.hosts)
+assert not {'apimg.qunliao.info','oss.umetrip.com','img.umetrip.com','img.meituan.net'}.intersection(main.hosts)
 assert not {'www.youtube.com','www.zhihu.com','www.taobao.com','api.weibo.cn',
             'consumer.fcbox.com','afd.baidu.com','testflight.apple.com'}.intersection(main.hosts)
 examples = {
@@ -82,7 +82,9 @@ api.zhihu.com/bazaar/float_window
 edith.rnote.com/api/sns/v1/surprisebox/open
 edith.rnote.com/api/sns/v1/surprisebox/submit_action
 acs.m.taobao.com/gw/mtop.taobao.idle.home.welcomeMore/1.0/
-home.umetrip.com/gateway/api/umetrip/native
+home.umetrip.com/gateway/api/umetrip/native/extra
+home.umetrip.com/gateway/api/umetrip/flight
+home.umetrip.com.example.org/gateway/api/umetrip/native
 startup.umetrip.com/gateway/api/umetrip/native/extra
 sns.umetrip.com:443/gateway/api/umetrip/nativeOther
 oss.umetrip.com/fs/advert/polite/banner
@@ -165,7 +167,7 @@ travel = [
     *(('携程旅行', 'm.ctrip.com', '/restapi/soa2/' + path, 'body-rewrite')
       for path in ('13916/json/tripAds','13916/scjson/tripAds','13916/tripAds','12345/json/getAdsList')),
     *(('航旅纵横', host + '.umetrip.com', '/gateway/api/umetrip/native', 'script')
-      for host in ('startup','discardrp','sns')),
+      for host in ('startup','discardrp','sns','home')),
 ]
 for app, host, path, section in travel:
     for scheme, port in [('http',''),('http',':80'),('https',''),('https',':443')]:

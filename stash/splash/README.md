@@ -19,7 +19,7 @@
 2. HTTPS 改写需要 Stash 开启 MITM 并信任自己生成的证书。已有可用证书时无需重新生成。不要导入他人提供的私钥或根证书。
 3. 退出目标应用后重新打开，查看 Stash 请求记录。旧的缓存素材可能继续显示。若页面、视频或通知异常，先停用该覆写复查。其他广告覆写及主配置原有的 AdBlock、隐私规则会独立生效。
 
-主文件覆盖 31 个应用或小程序组，有 48 条 URL 改写、15 条 jq 正文改写、1 条 Mock 静态响应、5 条脚本绑定（共用 3 个内嵌脚本），共 49 个明确的 MITM 主机。没有通配符主机、分流规则、全局 QUIC 或 DNS 修改。参阅 Stash 的 [HTTP 改写](https://stash.wiki/http-engine/rewrite)、[脚本请求与响应](https://stash.wiki/script/rewrite-requests)和[内嵌脚本](https://stash.wiki/script/manage-script)说明。
+主文件覆盖 31 个应用或小程序组，有 48 条 URL 改写、15 条 jq 正文改写、1 条 Mock 静态响应、6 条脚本绑定（共用 3 个内嵌脚本），共 50 个明确的 MITM 主机。没有通配符主机、分流规则、全局 QUIC 或 DNS 修改。参阅 Stash 的 [HTTP 改写](https://stash.wiki/http-engine/rewrite)、[脚本请求与响应](https://stash.wiki/script/rewrite-requests)和[内嵌脚本](https://stash.wiki/script/manage-script)说明。
 
 更新时只启用一个版本。MITM 在主机级生效，具体改写再按路径或字段筛选。新增的招商银行主机仅为 `webappcfg.paas.cmbchina.com`，仅匹配开屏配置路径。若银行或携程等应用连接异常，请停用覆写复查，不要关闭证书校验。
 
@@ -52,7 +52,7 @@
 | 蜻蜓FM | 两个独立开屏广告主机的 HTTPS 请求 | — |
 | 小红书 | 启动配置、广告组 | 惊喜盒子样式和营销触发，不拦用户提交操作 |
 | 淘宝 | 启动广告位、启动容器及素材路径有开屏标记的活动模板 | — |
-| 航旅纵横 | 仅业务号 1000019 内带全屏标志或明确开屏标记的素材卡片 | — |
+| 航旅纵横 | 仅业务号 1000019 内的开屏广告位和素材卡片 | — |
 | 微博 | 实时开屏及预加载素材 | — |
 | 微信小程序 | 中油好客 | 中油好客、易捷加油 |
 | 小黑盒 | 启动广告接口 | — |
@@ -66,14 +66,16 @@
 ## 来源与维护
 
 - **铁路12306** 参考 [RuCu6、可莉的插件](https://hub.kelee.one/plugins/12306_remove_ads.lpx)和 [fmz200 引用的 kokoryh 脚本](https://github.com/kokoryh/Script/blob/master/js/12306.js)。对 ad.12306.cn 的 getAdList 识别 0007，以单条无有效下载地址的占位素材响应。保留 G0054 和其他广告位，不处理购票网关。
-- **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。仅处理 sns、startup、discardrp 三个主机。用请求头 rpid 或响应外层字段 5 确认业务号，两者冲突则放行。只在单张卡片中识别全屏视频，或同时出现「开屏页」、广告标记和素材路径的开屏广告。不整段拒绝网关或图片域名。
+- **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。处理 sns、startup、discardrp 和 home 四个主机的 /gateway/api/umetrip/native。用请求头 rpid 或响应外层字段 5 确认业务号 1000019，两者冲突时放行。保留 1000002 等其他业务，不整段拒绝网关或图片域名。
+  - 同一个 Protobuf 广告位（7.1）中同时出现「开屏页」、广告标记和素材路径时，可识别分散在不同字段的开屏素材。含多张卡片时逐张筛选（7.1.3.5.8），避免把不同卡片的标记拼在一起。home 主机仅凭全屏视频标志不会触发删除。
+  - 成功解析目标业务后，脚本日志以「航旅纵横 1000019」标记匹配结果，不记录网址、请求头或行程内容。没有该日志时，先核对订阅中的四个主机和 MITM，再检查是否有对应请求。
 - **携程旅行** 对照 [fmz200 携程条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7336)、[智行共用域名的 scjson 路径](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764)和 [blackmatrix7 的接口清单](https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L812)。只在 seats 或 data.seats 的广告列表中移除 creativeMaterial.splashExtra 为对象或可解析为对象的素材。其余素材保留，无法识别的结构放行。未确认当前携程版本使用哪条路径。
 
 知乎对照了[可莉的知乎插件](https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx)和 [fmz200 的开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719)。只对 api.zhihu.com 的两个开屏路径返回空对象，保留首页横幅、回答页和通用广告样式接口。若仍有开屏广告，在 Stash 请求记录中检查 /commercial_api/ 下的路径、端口和响应。仅看到域名时先核对当前订阅和 MITM。
 
 哔哩哔哩参考 [kokoryh 的可莉插件](https://hub.kelee.one/plugins/Bilibili_remove_ads.lpx)、[Sparkle](https://github.com/kokoryh/Sparkle/blob/master/dist/bilibili.json.js) 及 [fmz200 开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4640)。用 [Stash Mock](https://stash.wiki/http-engine/rewrite#mock) 为 app.bilibili.com 的 /x/v2/splash/list 返回无素材的成功响应，展示时长为零，最小展示间隔和拉取间隔均为一年。另外三个开屏路径只处理展示和预加载字段。没有修改推荐、直播、播放页、导航或全局 QUIC。若仍出现全屏广告，请核对覆写版本和 MITM 状态，在 Stash 请求记录中过滤 app.bilibili.com，确认能看到 /x/v2/splash/ 路径。无需分享查询参数或请求头。
 
-新增路径参考奶思的 [blockAds.plugin](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin)（2026-12-27，[许可](https://github.com/fmz200/wool_scripts/blob/main/LICENSE)）。另对照了 [京东](https://github.com/fmz200/wool_scripts/blob/main/Scripts/jingdong/jingdong.js)、[淘宝](https://github.com/fmz200/wool_scripts/blob/main/Scripts/myBlockAds.js)、[小红书](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js) 的字段。京东标题和淘宝路径筛选是本地保守判断，可能漏拦。携程按素材筛选，未整条拒绝 tripAds。航旅纵横的三个主机共用原脚本，保留非开屏业务。
+新增路径参考奶思的 [blockAds.plugin](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin)（2026-12-27，[许可](https://github.com/fmz200/wool_scripts/blob/main/LICENSE)）。另对照了 [京东](https://github.com/fmz200/wool_scripts/blob/main/Scripts/jingdong/jingdong.js)、[淘宝](https://github.com/fmz200/wool_scripts/blob/main/Scripts/myBlockAds.js)、[小红书](https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js) 的字段。京东标题和淘宝路径筛选是本地保守判断，可能漏拦。携程按素材筛选，未整条拒绝 tripAds。
 
 每个插件的原作者、地址、日期及脚本出处见 [sources.json](sources.json)。参考[可莉插件中心](https://hub.kelee.one/)与 [fmz200（奶思）合集](https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/blockAds.plugin)的接口和注释，按用途独立编写匹配和字段处理。华住会、拼多多、高德、蜻蜓FM、知乎等同时核对了合集中的开屏路径。微信小程序条目感谢张军。12306 广告位参考 [kokoryh 的脚本](https://github.com/kokoryh/Script/blob/master/js/12306.js)，航旅纵横业务号参考 [fmz200 的脚本](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js)。盒马、叮咚与航旅纵横参考本地历史抓包记录。各上游的版权、许可和使用声明分别适用，请勿公开分发。
 

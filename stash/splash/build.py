@@ -184,7 +184,7 @@ add('淘宝','开屏容器','guide-acs.m.taobao.com',r'/gw/mtop\.taobao\.wireles
     'response-jq if (.data.containers.splash_home_base.base.sections? | type) == "array" then '
     '.data.containers.splash_home_base.base.sections |= map(if type != "object" then . elif (.bizData | type) != "object" then . elif (.bizData["taobao-splash"] | type) != "object" then . elif (.bizData["taobao-splash"].data | type) == "array" '
     'then .bizData["taobao-splash"].data = [] else . end) else . end',end=MTOP)
-for host in ('sns.umetrip.com','startup.umetrip.com','discardrp.umetrip.com'):
+for host in ('sns.umetrip.com','startup.umetrip.com','discardrp.umetrip.com','home.umetrip.com'):
     main.script('航旅纵横', 'response', host, WEB_PORT + '/gateway/api/umetrip/native',
                 '/gateway/api/umetrip/native', binary=True, allow_http=True)
 

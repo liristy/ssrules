@@ -63,4 +63,31 @@ assert.deepEqual(trip(withAsset).body,msg([...other,...other]));
 for (const s of ['ADVERT /fs/advert/polite/', '开屏页 ADVERT', '开屏页 /fs/advert/polite/',
                  asset + ' "isFullScreen":false']) untouched(trip(msg(card(s))));
 untouched(trip(msg([...card('开屏页'), ...card('ADVERT /fs/advert/polite/')])));
+// 启动广告的名称、类型、图片地址可以分属同一个 7.1 广告位的不同字段。
+const slot = (...parts) => field(1,parts.flat());
+const feed = (...slots) => envelope(field(7,[...slots.flat(),...field(4,bytes('keep'))]));
+const label = field(2,bytes('开屏页'));
+const kind = field(4,bytes('ADVERT'));
+const image = field(6,bytes('https://oss.umetrip.com/fs/advert/polite/' + 'b'.repeat(140)));
+const plainSlot = slot(field(2,bytes('行程')),kind,image);
+const splashSlot = slot(label,kind,image);
+const inline = items => field(3,field(5,items));
+assert.deepEqual(trip(feed(plainSlot,splashSlot,plainSlot),null).body,feed(plainSlot,plainSlot));
+assert.deepEqual(trip(feed(splashSlot),null).body,feed());
+assert.deepEqual(trip(feed(slot(label,kind,inline(card('/fs/advert/polite/1'))))).body,feed());
+untouched(trip(feed(slot(label,kind),plainSlot)));
+untouched(trip(feed(slot(label,kind,image,other,field(9,bytes('"isFullScreen":false'))))));
+untouched(trip(feed(slot(label,kind,image,inline(other)))));
+untouched(trip(feed(slot(label,kind,inline([...other,...card('/fs/advert/polite/1')])))));
+untouched(trip(feed(splashSlot),'1000002'));
+untouched(trip(feed(splashSlot).slice(0,-1)));
+const home = (body, rpid='1000019') => run('航旅纵横 · 开屏广告过滤',
+  {method:'POST',url:'https://home.umetrip.com/gateway/api/umetrip/native',headers:{rpid}},
+  {status:200,body});
+untouched(home(mixed));
+untouched(home(feed(splashSlot),'1000002'));
+assert.deepEqual(home(feed(plainSlot,splashSlot)).body,feed(plainSlot));
+const escaped = slot(field(2,bytes('\\u5f00\\u5c4f\\u9875')),kind,field(6,bytes('\\/fs\\/advert\\/polite\\/a')));
+assert.deepEqual(home(feed(escaped)).body,feed());
+untouched(home(feed(slot(label,kind,field(6,bytes('/fs/advert/politeExtra'))))));
 console.log('Railway placements, Hema headers and Umetrip binary fixtures OK');
