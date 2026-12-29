@@ -197,8 +197,8 @@ add('微信小程序','中油好客广告弹窗','minipro.95504.net','/app/json/
 add('微信小程序','易捷加油红包弹窗','ne.gdsz.sinopec.com','/gateway/api/omp/mt/appAdvertising',
     '/gateway/api/omp/mt/appAdvertising')
 add('小黑盒','开屏','api.xiaoheihe.cn','/account/get_ads_info_v2','/account/get_ads_info_v2?user=1')
-add('知乎','开屏','api.zhihu.com','/commercial_api/(?:launch_v2|real_time_launch_v2)',
-    '/commercial_api/real_time_launch_v2?os=ios')
+add('知乎', '开屏', 'api.zhihu.com', r'(?::(?:80|443))?/commercial_api/(?:launch_v2|real_time_launch_v2)',
+    '/commercial_api/real_time_launch_v2?os=ios', allow_http=True)
 add('转转','开屏','app.zhuanzhuan.com','/zz/v2/zzlogic/getOpenScreen','/zz/v2/zzlogic/getOpenScreen')
 add('转转','首页营销弹窗','app.zhuanzhuan.com','/zzopen/popwindow/getallpopwin','/zzopen/popwindow/getallpopwin?v=1')
 add('转转','回收营销弹窗','app.zhuanzhuan.com','/zzopen/zzbmlogic/queryFrontPageWindowInfo',

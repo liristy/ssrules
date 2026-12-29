@@ -87,6 +87,11 @@ api.bilibili.com/x/web-interface/search/all
 api.zhihu.com/commercial_api/banners_v3/app_topstory_banner
 api.zhihu.com/commercial_api/answer/123/bottom-v2
 api.zhihu.com/commercial_api/launch_v2_backup
+api.zhihu.com/commercial_api/real_time_launch_v2/extra
+api.zhihu.com:443/commercial_api/banners_v3/app_topstory_banner
+api.zhihu.com:8443/commercial_api/launch_v2
+api.zhihu.com.example.org/commercial_api/launch_v2
+api.zhihu.com/topstory/recommend?next=/commercial_api/launch_v2
 edith.xiaohongshu.com/api/sns/v2/note/feed
 edith.xiaohongshu.com/api/sns/v1/surprisebox/submit_action
 edith.xiaohongshu.com/api/sns/v2/system_service/splash_config2
@@ -131,6 +136,13 @@ for path in ('list','show','event/list2','brand/list'):
             hit, = [c for c in main.cases if re.search(c[3],url)]
             assert hit[0]=='哔哩哔哩' and hit[2]==('mock' if path=='list' else 'body-rewrite'),url
 print('Bilibili mock body and 48 splash routing cases OK')
+for endpoint in ('launch_v2', 'real_time_launch_v2'):
+    for base in ('https://api.zhihu.com', 'https://api.zhihu.com:443', 'http://api.zhihu.com', 'http://api.zhihu.com:80'):
+        for suffix in ('', '/', '?os=ios', '/?os=ios&v=1'):
+            url = f'{base}/commercial_api/{endpoint}{suffix}'
+            hits = [row for row in http['url-rewrite'] if re.search(row.split()[0], url)]
+            assert len(hits) == 1 and hits[0].endswith(' - reject-dict'), url
+print('Zhihu launch and real-time launch routing OK')
 hosts = set(http['mitm'])
 assert all(re.fullmatch('[a-z0-9.-]+',h) for h in hosts)
 assert {k['name'] for k in http.get('script',[])} == set(doc.get('script-providers',{}))

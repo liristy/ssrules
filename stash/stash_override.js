@@ -590,7 +590,7 @@ $done(block ? {response: {status: 404, body: ""}} : {});
       mitm: ["api.zhihu.com"],
       "url-rewrite": [
         // 开屏
-        String.raw`^https://api\.zhihu\.com/commercial_api/(?:launch_v2|real_time_launch_v2)/?(?:\?.*)?$ - reject-dict`,
+        String.raw`^https?://api\.zhihu\.com(?::(?:80|443))?/commercial_api/(?:launch_v2|real_time_launch_v2)/?(?:\?.*)?$ - reject-dict`,
         // 会员营销弹窗
         String.raw`^https://api\.zhihu\.com/market/popovers_v2/?(?:\?.*)?$ - reject-dict`,
       ],

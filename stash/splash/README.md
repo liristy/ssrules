@@ -56,7 +56,7 @@
 | 微博 | 实时开屏及预加载素材 | — |
 | 微信小程序 | 中油好客 | 中油好客、易捷加油 |
 | 小黑盒 | 启动广告接口 | — |
-| 知乎 | 仅 launch_v2 和 real_time_launch_v2 | 会员页 popovers_v2 |
+| 知乎 | 仅 launch_v2 和 real_time_launch_v2，兼容 HTTP、HTTPS 及显式端口 80、443 | 会员页 popovers_v2 |
 | 转转 | 启动广告 | 首页及回收页面弹窗 |
 
 ## 处理范围与限制
@@ -64,6 +64,8 @@
 规则按 URL 或特定字段识别，无法保证所有版本均有效。盒马按文件路径、客户端和视频起始字节判断，同样特征的普通视频可能误拦。叮咚按已观察的预加载参数组合识别，华住会与转转按弹窗接口识别，若上游在同一接口投放业务通知，也可能受影响。未加入通用弹窗屏蔽、证书绕过、页面整理或第三方远程脚本。
 
 ## 来源与维护
+
+知乎对照了[可莉的知乎插件](https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx)和 [fmz200 的开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719)。只对 api.zhihu.com 的两个开屏路径返回空对象，保留首页横幅、回答页和通用广告样式接口。若仍有开屏广告，在 Stash 请求记录中检查 /commercial_api/ 下的路径、端口和响应。仅看到域名时先核对当前订阅和 MITM。
 
 哔哩哔哩参考 [kokoryh 的可莉插件](https://hub.kelee.one/plugins/Bilibili_remove_ads.lpx)、[Sparkle](https://github.com/kokoryh/Sparkle/blob/master/dist/bilibili.json.js) 及 [fmz200 开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4640)。用 [Stash Mock](https://stash.wiki/http-engine/rewrite#mock) 为 app.bilibili.com 的 /x/v2/splash/list 返回无素材的成功响应，展示时长为零，最小展示间隔和拉取间隔均为一年。另外三个开屏路径只处理展示和预加载字段。没有修改推荐、直播、播放页、导航或全局 QUIC。若仍出现全屏广告，请核对覆写版本和 MITM 状态，在 Stash 请求记录中过滤 app.bilibili.com，确认能看到 /x/v2/splash/ 路径。无需分享查询参数或请求头。
 
