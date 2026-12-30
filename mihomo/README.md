@@ -2,13 +2,17 @@
 
 [config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 显示在 `DMIT` 正下方，使用 [Orz-3 的 Auto 图标](https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png)。它优先使用 `Verizon`，故障时切换到 `DMIT`。`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
 
+`DMIT` 按节点名匹配 `DMIT`、`V4` 或 `V6`，忽略大小写。请至少提供一个匹配的备用节点。若筛选结果为空，Mihomo 用 `REJECT` 替代默认的直连回退。Stash 转换方式见 [Stash 说明](../stash/README.md)。
+
 仓库自有规则保存在 [rules/](rules/)，统一通过 `dev/mihomo/rules/` 加载。第三方集合保留各自的上游地址。新增本地文件时，在 `rule-providers` 声明来源、格式及行为，并在 `rules` 中引用。
 
 ## 服务分流
 
 Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUTO`。Google 策略组和匹配规则均位于 Apple 之前。
 
-`OpenAI` 策略组承接桌面 AI 进程、OpenAI、Grok 和 Gemini。OpenAI 和 Gemini 使用 blackmatrix7 的上游规则，[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。Gemini 优先于通用 Google 分流。
+`OpenAI` 策略组承接桌面 AI 进程、OpenAI、Grok 和 Gemini。Gemini 使用 blackmatrix7 上游规则，优先于通用 Google 分流。[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。
+
+[OpenAI 域名](rules/OpenAI_Domain.yaml) 选取 blackmatrix7 和 v2fly 的专属域名，覆盖 ChatGPT、登录、上传及静态资源。共享服务按专属主机匹配，保留 Stripe、Auth0、Sentry 等其他租户的正常分流。此集合不匹配整个 AS20473 或未经确认的云主机 IP。域名来源和许可见文件注释。
 
 [桌面 AI 进程规则](rules/AI_Process.yaml)由主配置以 `AI_Process` classical 集合引用，统一进入 `OpenAI` 策略组，包含 Claude UDP 123 组合规则、Claude Code 和 Codex 的原生进程名。保持 `find-process-mode: strict`，更新主配置即可加载，规则适用于运行客户端的本机，按日志识别到的实际进程名匹配。旧 Node.js 安装需按独立路径补充 `PROCESS-PATH`，不启用通用 `node.exe` 分流。
 

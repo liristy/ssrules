@@ -1,0 +1,26 @@
+# OpenAI 专属域名，按服务筛选。共享平台仅收录专属主机或子域。
+# blackmatrix7 / ios_rule_script，GPL-2.0，见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+# https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OpenAI/OpenAI.yaml
+# v2fly / domain-list-community，MIT，见 ../licenses/v2fly-domain-list-community-MIT.txt
+# https://github.com/v2fly/domain-list-community/blob/master/data/openai
+# 网络要求 https://help.openai.com/en/articles/9247338
+payload:
+  - '+.openai.com'
+  - '+.openai.org'
+  - '+.chatgpt.com'
+  - '+.chat.com'
+  - '+.searchgpt.com'
+  - '+.sora.com'
+  - '+.oaistatic.com'
+  - '+.oaiusercontent.com'
+  - '+.oaistatsig.com'
+  - 'cdn.openaimerge.com'
+  - '+.chatgpt.livekit.cloud'
+  - '+.openai.com.cdn.cloudflare.net'
+  - 'openai-api.arkoselabs.com'
+  - 'openaiapi-site.azureedge.net'
+  - 'openaiassets.blob.core.windows.net'
+  - 'openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net'
+  - 'openaicom.imgix.net'
+  - 'openaicomproductionae4b.blob.core.windows.net'
+  - 'production-openaicom-storage.azureedge.net'

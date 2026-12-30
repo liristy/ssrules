@@ -29,6 +29,8 @@
 
 在 Sub-Store 的**文件处理**中使用 [stash_override.js](https://raw.githubusercontent.com/liristy/ssrules/dev/stash/stash_override.js)，不要放到节点操作。脚本在两种模式下均保留用户原有的证书和自定义脚本。默认模式下通用 QUIC 和 UDP 443 拦截放在基础分流之后、兜底之前，天气插件的特定 QUIC 规则单独保留。
 
+转换本仓库配置时，脚本将 `DMIT` 的 `empty-fallback: REJECT` 转成 Stash 显式成员 `REJECT`，保留 `include-all` 和节点筛选。这样即使筛选结果为空，策略组也不会变成直连。已有手动成员时保留原列表。请使用 [Stash 5.1 或更新版本](https://stash.wiki/proxy-protocols/proxy-groups)，以便自动引入节点时保留显式成员。仅合并模式沿用输入配置的策略组。
+
 只需要前三项时，可单独导入 [features.stoverride](https://raw.githubusercontent.com/liristy/ssrules/dev/stash/features.stoverride)。同一份配置只选一种加载方式。天气脚本通过本仓库的 `runtime/` 地址加载。HTTPS 功能需要在设备上启用 MITM 并信任自己的证书。
 
 升级时从未合并旧插件的基础配置重新生成，停用额外导入的旧版「广告净化」覆写。脚本拒绝合并旧版广告缓存，不会主动删除输入文件里已有的自定义内容。基础配置中的 AdBlock 与隐私分流仍由对应规则集控制。

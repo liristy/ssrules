@@ -243,6 +243,7 @@ proxy-groups:
     type: url-test
     include-all: true
     filter: "(?i)(DMIT|V4|V6)"
+    empty-fallback: REJECT
     interval: 600
     tolerance: 50
     icon: >-
@@ -382,14 +383,14 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/AI_Process.yaml
     path: ./ruleset/AI_Process.yaml
-  OpenAI:
-    behavior: classical
+  OpenAI_Domain:
+    behavior: domain
     interval: 86400
     format: yaml
     type: http
     url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OpenAI/OpenAI.yaml
-    path: ./ruleset/OpenAI.yaml
+      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/OpenAI_Domain.yaml
+    path: ./ruleset/OpenAI_Domain.yaml
   Grok:
     behavior: domain
     interval: 86400
@@ -613,7 +614,7 @@ rules:
   - RULE-SET,Download,DIRECT
   - RULE-SET,PayPal,PayPal
   - RULE-SET,AI_Process,OpenAI
-  - RULE-SET,OpenAI,OpenAI
+  - RULE-SET,OpenAI_Domain,OpenAI
   - RULE-SET,Grok,OpenAI
   - RULE-SET,Gemini,OpenAI
   - RULE-SET,TikTok,Media

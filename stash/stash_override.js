@@ -48,6 +48,11 @@ async function main(config) {
   for (const group of groups) {
     group.name = rename(group.name);
     if (Array.isArray(group.proxies)) group.proxies = group.proxies.map(rename);
+    // Stash 将空组视作 DIRECT。显式成员不受 filter 影响，测速时跳过不可用的 REJECT。
+    if (group.name === 'DMIT' && group.type === 'url-test' && group['empty-fallback'] === 'REJECT') {
+      if (!group.proxies?.length) group.proxies = ['REJECT'];
+      delete group['empty-fallback'];
+    }
     if (group['ssid-policy']) {
       for (const key of Object.keys(group['ssid-policy'])) {
         group['ssid-policy'][key] = rename(group['ssid-policy'][key]);

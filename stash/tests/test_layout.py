@@ -36,6 +36,21 @@ class LayoutTests(unittest.TestCase):
             local.add(name)
         self.assertEqual(local, {p.stem for p in (ROOT / 'mihomo/rules').glob('*.yaml')})
 
+    def test_openai_domain_scope(self):
+        config = load('mihomo/config.yaml')
+        providers = config['rule-providers']
+        self.assertNotIn('OpenAI', providers)
+        self.assertEqual(providers['OpenAI_Domain']['behavior'], 'domain')
+        domains = load('mihomo/rules/OpenAI_Domain.yaml')['payload']
+        self.assertEqual(len(domains), len(set(domains)))
+        self.assertTrue(all(',' not in d and '/' not in d for d in domains))
+        self.assertTrue({'+.openai.com', '+.chatgpt.com', '+.oaiusercontent.com', '+.oaistatic.com',
+                         'openai-api.arkoselabs.com'} <= set(domains))
+        for domain in ('stripe.com', 'auth0.com', 'sentry.io', 'arkoselabs.com', 'azureedge.net',
+                       'livekit.cloud', 'blob.core.windows.net', 'cloudflare.net'):
+            self.assertNotIn('+.' + domain, domains)
+            self.assertNotIn(domain, domains)
+
     def test_mihomo_game_routing(self):
         config = load('mihomo/config.yaml')
         groups = {group['name']: group for group in config['proxy-groups']}
@@ -73,6 +88,9 @@ class LayoutTests(unittest.TestCase):
     def test_substore_from_real_base(self):
         # Service and rule URLs resolve locally. Any unexpected download fails.
         config = load('mihomo/config.yaml')
+        groups = {group['name']: group for group in config['proxy-groups']}
+        self.assertEqual(groups['DMIT']['empty-fallback'], 'REJECT')
+        self.assertEqual(groups['FINAL']['proxies'][0], 'DIRECT')
         features = load('stash/features.stoverride')
         inputs = {'base': config, 'downloads': {
             DEV + 'stash/features.stoverride': features,
@@ -105,6 +123,16 @@ class LayoutTests(unittest.TestCase):
           assert.equal(auto.hidden, false);
           assert.equal(auto.type, 'fallback');
           assert.deepEqual(auto.proxies, ['Verizon', 'DMIT']);
+          const dmit = output['proxy-groups'][names.indexOf('DMIT')];
+          assert(!Object.hasOwn(dmit, 'empty-fallback'));
+          assert.equal(dmit.type, 'url-test');
+          assert.equal(dmit['include-all'], true);
+          assert.equal(dmit.filter, base['proxy-groups'].find(g => g.name === 'DMIT').filter);
+          assert.deepEqual(dmit.proxies, ['REJECT']);
+          const custom = structuredClone(base);
+          custom['proxy-groups'].find(g => g.name === 'DMIT').proxies = ['my-backup'];
+          const converted = await ctx.main(custom);
+          assert.deepEqual(converted['proxy-groups'].find(g => g.name === 'DMIT').proxies, ['my-backup']);
           assert(names.includes('Steam') && names.indexOf('Steam') + 1 === names.indexOf('Game'));
           assert.deepEqual(output['proxy-groups'][names.indexOf('Steam')].proxies.slice(0, 2), ['AUTO', 'DIRECT']);
           const gameRules = rules => rules.filter(rule => /,(Steam|Game)$/.test(rule));
