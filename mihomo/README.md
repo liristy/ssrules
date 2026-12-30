@@ -4,6 +4,8 @@
 
 `AUTO` 在 `DMIT` 正下方，使用 [Orz-3 的 Auto 图标](https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png)。AUTO 优先使用 Verizon，故障时切换到 DMIT。DMIT 按节点名匹配 DMIT、V4 或 V6，忽略大小写，筛选为空时回退到 REJECT。FINAL 默认直连。
 
+如需让 Verizon 经 DMIT 连接，可在 Sub-Store 订阅的**节点操作**中添加 [verizon_dialer.js](https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/verizon_dialer.js)。如有重命名操作，将脚本放在重命名之后。脚本只对名称完全等于 `Verizon` 的节点设置或覆盖 `dialer-proxy: DMIT`。最终配置中需有可用的 `DMIT` 节点或策略组。
+
 ## 文件与更新
 
 | 入口 | 用途 |
