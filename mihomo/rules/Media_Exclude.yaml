@@ -1,0 +1,16 @@
+# Media_Exclude · domain
+# 排除共享云服务、定位和更新下载域名，继续匹配后续规则。
+# 上游规则来自 blackmatrix7 / ios_rule_script。
+# https://github.com/blackmatrix7/ios_rule_script/blob/0b6897dc17e0c513d25449c935a9694818e32f0c/rule/Clash/GlobalMedia/GlobalMedia_Domain.yaml
+# GPL-2.0 许可见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+payload:
+  - '+.akamaized.net'
+  - '+.amazonaws.co.uk'
+  - '+.amazonaws.com'
+  - '+.bootstrapcdn.com'
+  - '+.challenges.cloudflare.com'
+  - '+.cloudfront.net'
+  - '+.firebaseio.com'
+  - 'gspe1-ssl.ls.apple.com'
+  # Chrome 更新下载，保留其他 gvt1.com 主机的流媒体分流。
+  - 'edgedl.me.gvt1.com'

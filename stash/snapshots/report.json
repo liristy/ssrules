@@ -1,0 +1,293 @@
+{
+  "date": "2026-12-27",
+  "profile": "weather-google-httpdns",
+  "counts": {
+    "plugins": 3,
+    "rules": 122,
+    "providers": 6,
+    "mitm": 11,
+    "url-rewrite": 8,
+    "script": 6
+  },
+  "source_counts": {
+    "plugins": 3,
+    "rules": 122,
+    "providers": 2,
+    "force-http-engine": 1,
+    "mitm": 11,
+    "url-rewrite": 8,
+    "header-rewrite": 0,
+    "body-rewrite": 0,
+    "mock": 0,
+    "script": 6
+  },
+  "duplicates_removed": {
+    "rules": 3
+  },
+  "shadowed_rules_removed": [
+    {
+      "source": "Block_HTTPDNS.lpx:189",
+      "removed": "DOMAIN,yyapp-httpdns.gslb.yy.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:190",
+      "removed": "DOMAIN,union-httpdns.gslb.yy.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:191",
+      "removed": "DOMAIN,yuyin-httpdns.gslb.yy.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:192",
+      "removed": "DOMAIN,httpdns-v6.gslb.yy.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:260",
+      "removed": "DOMAIN,httpdns.kg.qq.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:263",
+      "removed": "DOMAIN,httpdns.bilivideo.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:266",
+      "removed": "DOMAIN,httpdns.browser.miui.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:270",
+      "removed": "DOMAIN,httpdns.alicdn.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:273",
+      "removed": "DOMAIN,httpdns-api.aliyuncs.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:274",
+      "removed": "DOMAIN,httpdns-sc.aliyuncs.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:284",
+      "removed": "DOMAIN,httpdns.danuoyi.tbcache.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:298",
+      "removed": "DOMAIN,httpdns.cctv.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:301",
+      "removed": "DOMAIN,httpdns-browser.platform.dbankcloud.cn,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:302",
+      "removed": "DOMAIN,httpdns.huaweicloud.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:303",
+      "removed": "DOMAIN,httpdns.c.cdnhwc2.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:304",
+      "removed": "DOMAIN,httpdns.platform.dbankcloud.cn,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:305",
+      "removed": "DOMAIN,httpdns.platform.dbankcloud.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:306",
+      "removed": "DOMAIN,httpdns1.cc.cdnhwc5.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:312",
+      "removed": "DOMAIN,httpdns.baidu.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:313",
+      "removed": "DOMAIN,httpsdns.baidu.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpsdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:314",
+      "removed": "DOMAIN,httpdns.bcelive.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:315",
+      "removed": "DOMAIN,httpdns.baidubce.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:319",
+      "removed": "DOMAIN,httpdns.n.shifen.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:326",
+      "removed": "DOMAIN,httpdns.ocloud.heytapmobi.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:327",
+      "removed": "DOMAIN,httpdns.push.heytapmobi.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:346",
+      "removed": "DOMAIN,httpdns.push.oppomobile.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:347",
+      "removed": "DOMAIN,httpdns.ocloud.oppomobile.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:352",
+      "removed": "DOMAIN,kuaishou.httpdns.pro,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:353",
+      "removed": "DOMAIN,httpdns.kwd.inkuai.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:358",
+      "removed": "DOMAIN,httpdns.meituan.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:359",
+      "removed": "DOMAIN,httpdnsmultiapi.meituan.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:360",
+      "removed": "DOMAIN,httpdnsmultiapivip.meituan.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:364",
+      "removed": "DOMAIN,httpdns.music.163.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:365",
+      "removed": "DOMAIN,httpdns.n.netease.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:366",
+      "removed": "DOMAIN,httpdns-sdk.n.netease.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:367",
+      "removed": "DOMAIN,httpdns.yunxindns.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:368",
+      "removed": "DOMAIN,lofter.httpdns.c.163.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:369",
+      "removed": "DOMAIN,music.httpdns.c.163.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:377",
+      "removed": "DOMAIN,httpdns.zybang.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:380",
+      "removed": "DOMAIN,httpdns.calorietech.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    },
+    {
+      "source": "Block_HTTPDNS.lpx:414",
+      "removed": "DOMAIN,httpdns.immomo.com,REJECT",
+      "retained": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "reason": "匹配范围已被前面的域名规则完全覆盖"
+    }
+  ],
+  "sources": [
+    {
+      "file": "Block_HTTPDNS.lpx",
+      "url": "https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx",
+      "sha256": "19eae93d2bedb688c05395e1163bc98f0232499548f871df20ee47b89bcad2f4"
+    },
+    {
+      "file": "iRingo.WeatherKit.lpx",
+      "url": "https://github.com/NSRingo/WeatherKit/releases/download/v4.0.0-beta5/iRingo.WeatherKit.lpx",
+      "sha256": "48be6837ba2c89592e042a37f618c98275b53d8d9c74665a922cd2343ecbf0f9"
+    },
+    {
+      "file": "Google.lpx",
+      "url": "https://kelee.one/Tool/Loon/Lpx/Google.lpx",
+      "sha256": "89a450c954390a2d3f566d796a160eac10369303ee9639c2ce1ae730a13a9165"
+    }
+  ],
+  "adjustments": []
+}

@@ -1,0 +1,224 @@
+{
+  "懂球帝": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4960",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "交管12123": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4325",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "爱思全能版": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4444",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "大众点评": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4822",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "美团": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L5903",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "网上国网": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L6842",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "肯德基": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L5580",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "携程旅行": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7341",
+    "version": "2026-12-27",
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764",
+      "https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L92",
+      "https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L814"
+    ]
+  },
+  "招商银行": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7698",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "中国电信": {
+    "author": "奶思（fmz200）",
+    "url": "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7774",
+    "version": "2026-12-27",
+    "references": []
+  },
+  "铁路12306": {
+    "author": "RuCu6, 可莉🅥",
+    "url": "https://hub.kelee.one/plugins/12306_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7937",
+      "https://github.com/kokoryh/Script/blob/master/js/12306.js",
+      "https://hub.kelee.one/js/12306/12306_remove_splashscreen_ads.js"
+    ]
+  },
+  "高德地图": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/Amap_remove_ads.lpx",
+    "version": "2026-10-20",
+    "references": []
+  },
+  "巴士管家": {
+    "author": "Mr.Tlyer",
+    "url": "https://github.com/MrTlyer/js/blob/main/bsgj.conf",
+    "version": "2024-04-18",
+    "references": [
+      "https://ntnas.top/archives/52/",
+      "https://stash.wiki/http-engine/rewrite"
+    ]
+  },
+  "贝壳": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/Beike_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "哔哩哔哩": {
+    "author": "kokoryh",
+    "url": "https://hub.kelee.one/plugins/Bilibili_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L4640",
+      "https://github.com/kokoryh/Sparkle/blob/master/dist/bilibili.json.js",
+      "https://stash.wiki/http-engine/rewrite#mock"
+    ]
+  },
+  "大麦": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/Damai_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "滴滴": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/DiDi_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "叮咚买菜": {
+    "author": "zirawell, 可莉🅥, wish",
+    "url": "https://hub.kelee.one/plugins/DingdongMaicai_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "闲鱼": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/FleaMarket_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "华住会": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/HantingHotels_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "京东": {
+    "author": "RuCu6, Maasea",
+    "url": "https://hub.kelee.one/plugins/JD_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://raw.githubusercontent.com/RuCu6/QuanX/main/Scripts/jingdong.js"
+    ]
+  },
+  "盒马": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/MrHema_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "拼多多": {
+    "author": "ZenmoFeiShi, 可莉🅥",
+    "url": "https://hub.kelee.one/plugins/PinDuoDuo_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "蜻蜓FM": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/QtingFM_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "小红书": {
+    "author": "RuCu6, fmz200",
+    "url": "https://hub.kelee.one/plugins/RedPaper_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://raw.githubusercontent.com/RuCu6/Loon/main/Scripts/xiaohongshu.js"
+    ]
+  },
+  "淘宝": {
+    "author": "RuCu6",
+    "url": "https://hub.kelee.one/plugins/Taobao_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://raw.githubusercontent.com/RuCu6/QuanX/main/Scripts/myBlockAds.js"
+    ]
+  },
+  "航旅纵横": {
+    "author": "佚名",
+    "url": "https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://hub.kelee.one/js/Umetrip/Umetrip_remove_ads.js",
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L5286",
+      "https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js",
+      "https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride"
+    ]
+  },
+  "微博": {
+    "author": "RuCu6, zmqcherish",
+    "url": "https://hub.kelee.one/plugins/Weibo_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://raw.githubusercontent.com/RuCu6/Loon/main/Scripts/weibo.js"
+    ]
+  },
+  "微信小程序": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/WexinMiniPrograms_Remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "小黑盒": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/XiaoHeiHe_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  },
+  "知乎": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": [
+      "https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719"
+    ]
+  },
+  "转转": {
+    "author": "可莉🅥",
+    "url": "https://hub.kelee.one/plugins/ZhuanZhuan_remove_ads.lpx",
+    "version": "2026-10-02",
+    "references": []
+  }
+}

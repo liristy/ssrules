@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+/stash/splash/*.stoverride
+/mihomo/.cache/
