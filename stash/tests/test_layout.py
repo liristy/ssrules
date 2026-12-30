@@ -17,6 +17,10 @@ def load(path):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_mihomo_config_without_comments(self):
+        raw = (ROOT / 'mihomo/config.yaml').read_text(encoding='utf-8-sig')
+        self.assertNotRegex(raw, r'(?m)(?:^|[ \t])#')
+
     def test_mihomo_rule_graph(self):
         config = load('mihomo/config.yaml')
         self.assertNotIn('/refs/heads/', json.dumps(config))

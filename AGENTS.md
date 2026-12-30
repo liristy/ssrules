@@ -29,6 +29,8 @@
 | Stash 格式转换、生成与校验 | `stash/build.py`、`validate.py` |
 | 本仓库分流修正规则 | `mihomo/rules/` |
 
+`mihomo/config.yaml` 不写整行或行尾注释，说明放在 `mihomo/README.md`。DNS 地址中的 `#DIRECT` 和 `#PROXY` 属于配置值，须保留。
+
 在 Sub-Store 文件处理中只使用 `stash/stash_override.js` 即可完成主配置转换和功能覆写合并。不要放到节点操作，已有完整 Stash 配置时可将 `STASH_OPTIONS.convertMihomo` 设为 `false`。
 
 Mihomo 分流优先使用上游提供的 `behavior: domain` 规则集，减少 `classical` 规模；需要补充关键词、IP、进程等规则时，使用上游配套的补充集合，避免再叠加包含同一批域名的完整 `classical` 集合。先核实实际文件与覆盖范围；上游没有 domain 版本时保留必要的 classical 规则，不直接修改 behavior 导致格式不兼容或遗漏规则。

@@ -16,7 +16,6 @@ disable-keep-alive: false
 profile:
   store-selected: true
   store-fake-ip: true
-# Set controller/API credentials locally; never publish real credentials.
 secret: ''
 external-controller: '127.0.0.1:9090'
 mode: rule
@@ -80,13 +79,13 @@ dns:
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
     - "time.*.com"
-    - "+.ntp.org"                    # NTP 时间同步
+    - "+.ntp.org"
     - "+.pool.ntp.org"
-    - "+.push.apple.com"             # Apple 推送
-    - "+.stun.*.*"                   # STUN/TURN (WebRTC, VoIP)
+    - "+.push.apple.com"
+    - "+.stun.*.*"
     - "+.stun.*.*.*"
-    - "localhost.ptlogin2.qq.com"    # QQ 本地登录
-    - "+.lan"                        # 本地域名
+    - "localhost.ptlogin2.qq.com"
+    - "+.lan"
     - "+.localdomain"
     - "WORKGROUP"
   default-nameserver:
@@ -108,7 +107,6 @@ dns:
   proxy-server-nameserver:
     - "https://223.5.5.5/dns-query#DIRECT"
     - "https://1.12.12.12/dns-query#DIRECT"
-  # DIRECT also follows policy; unknown names must not fall back to domestic DNS.
   direct-nameserver:
     - "https://8.8.8.8/dns-query#PROXY"
     - "https://1.1.1.1/dns-query#PROXY"
@@ -248,7 +246,6 @@ proxy-groups:
     tolerance: 50
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Urltest.png
-  # Verizon 如需中转，在节点订阅中设置 dialer-proxy: DMIT，避免经 AUTO 回到自身。
   - name: AUTO
     type: fallback
     hidden: false
@@ -302,7 +299,6 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Emby.yaml
     path: ./ruleset/Emby.yaml
-  # GlobalMedia_Domain 只含域名，GlobalMedia 配套补充关键词、IP 和进程。
   GlobalMedia_Domain:
     behavior: domain
     interval: 86400
@@ -628,27 +624,23 @@ rules:
   - RULE-SET,AI_Domain,OpenAI
   - RULE-SET,TikTok,Media
   - RULE-SET,Emby,Emby
-  # AI、TikTok 和 Emby 优先。先匹配明确的媒体主机，再排除合集中的共享域名。
   - RULE-SET,Media_Domain,Media
   - RULE-SET,Media_Client,Media,no-resolve
   - AND,((RULE-SET,GlobalMedia_Domain),(NOT,((RULE-SET,Media_Exclude)))),Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
-  # Xbox、Minecraft 等交给后面的直连和游戏规则，微软通用登录仍由 Microsoft 处理。
   - AND,((RULE-SET,Microsoft),(NOT,((RULE-SET,GamePlatform))),(NOT,((RULE-SET,Game_Domain)))),Microsoft
   - RULE-SET,ProxyRevise,GLOBAL
   - RULE-SET,Application_CN,DIRECT
   - RULE-SET,Direct,DIRECT
   - RULE-SET,China_Domain,DIRECT
-  # 直连修正、下载、指定应用和国内域名优先。游戏专属子域先于平台父域。
   - RULE-SET,Game_Domain,Game
   - RULE-SET,GamePlatform,Steam
   - RULE-SET,GamePlatform_Extra,Steam
   - RULE-SET,Game,Game
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
-  # GlobalMedia 含共享云网段。明确的域名分流优先，即使前序规则已经解析出 IP。
   - RULE-SET,GlobalMedia,Media,no-resolve
   - RULE-SET,Global,GLOBAL
   - RULE-SET,Service_Delta,GLOBAL,no-resolve
