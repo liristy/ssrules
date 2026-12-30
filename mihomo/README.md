@@ -18,7 +18,7 @@ Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后
 
 ## 游戏平台和游戏
 
-`Steam` 紧挨着显示在 `Game` 上方。两组可独立选择出口，初始均为 `DIRECT`。例如，可将 `Steam` 切到 `AUTO`，保留 `Game` 直连。
+`Steam` 显示在 `Game` 正上方，两组可独立选择出口。`Steam` 默认选用 `AUTO`，第二项为 `DIRECT`。`Game` 默认直连。
 
 | 策略 | 匹配范围 |
 | --- | --- |

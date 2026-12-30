@@ -205,8 +205,8 @@ proxy-groups:
   - name: Steam
     type: select
     proxies:
-      - DIRECT
       - AUTO
+      - DIRECT
       - Verizon
       - DMIT
       - PROXY

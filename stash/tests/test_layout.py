@@ -40,9 +40,10 @@ class LayoutTests(unittest.TestCase):
         config = load('mihomo/config.yaml')
         groups = {group['name']: group for group in config['proxy-groups']}
         self.assertEqual(list(groups).index('Steam') + 1, list(groups).index('Game'))
+        self.assertEqual(groups['Steam']['proxies'][:2], ['AUTO', 'DIRECT'])
+        self.assertEqual(groups['Game']['proxies'][0], 'DIRECT')
         for name, icon in [('Steam', 'Steam.png'), ('Game', 'GAME.png')]:
             self.assertEqual(groups[name]['type'], 'select')
-            self.assertEqual(groups[name]['proxies'][0], 'DIRECT')
             self.assertTrue(groups[name]['icon'].endswith('/' + icon))
 
         rules = config['rules']
@@ -105,6 +106,7 @@ class LayoutTests(unittest.TestCase):
           assert.equal(auto.type, 'fallback');
           assert.deepEqual(auto.proxies, ['Verizon', 'DMIT']);
           assert(names.includes('Steam') && names.indexOf('Steam') + 1 === names.indexOf('Game'));
+          assert.deepEqual(output['proxy-groups'][names.indexOf('Steam')].proxies.slice(0, 2), ['AUTO', 'DIRECT']);
           const gameRules = rules => rules.filter(rule => /,(Steam|Game)$/.test(rule));
           assert.deepEqual(gameRules(output.rules), gameRules(base.rules));
           const download = output.rules.indexOf('RULE-SET,Steam_Download,DIRECT');
