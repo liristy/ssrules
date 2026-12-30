@@ -21,10 +21,10 @@ options.convertMihomo = false;
 assert.equal(vm.runInContext('[...STASH_OPTIONS.disabledApps].every(name => Object.hasOwn(STASH_SPLASH_APPS, name))', context), true);
 options.disabledApps.clear();
 const splash = JSON.parse(JSON.stringify(context.stashSplashPopup()));
-assert.equal(vm.runInContext('Object.keys(STASH_SPLASH_APPS).length', context), 31);
-assert.equal(splash.http.mitm.length, 50);
+assert.equal(vm.runInContext('Object.keys(STASH_SPLASH_APPS).length', context), 32);
+assert.equal(splash.http.mitm.length, 51);
 assert.equal(splash.http['url-rewrite'].length, 48);
-assert.equal(splash.http['body-rewrite'].length, 15);
+assert.equal(splash.http['body-rewrite'].length, 16);
 assert.equal(splash.http.mock.length, 1);
 assert.equal(splash.http.script.length, 6);
 assert.equal(Object.keys(splash['script-providers']).length, 3);
@@ -85,6 +85,7 @@ const clean = {...base, http: {}, 'script-providers': {}};
 const cleanMerged = await context.stashMergePlugins(clean);
 assert.deepEqual(JSON.parse(JSON.stringify(cleanMerged.http.script)), allScripts, 'readable names must survive merging');
 const travelCases = [
+  ['巴士管家', 'https://mobileapi.chebada.com/publicv2/api/v001/infodeliver/getmerchantad', 'body-rewrite'],
   ['铁路12306', 'http://ad.12306.cn/ad/ser/getAdList', 'request'],
   ['航旅纵横', 'https://sns.umetrip.com:443/gateway/api/umetrip/native/', 'response'],
   ['航旅纵横', 'http://home.umetrip.com/gateway/api/umetrip/native', 'response'],

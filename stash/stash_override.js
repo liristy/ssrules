@@ -443,6 +443,16 @@ const STASH_SPLASH_APPS = {
       ],
     },
   },
+  // Mr.Tlyer · https://github.com/MrTlyer/js/blob/main/bsgj.conf
+  "巴士管家": {
+    http: {
+      mitm: ["mobileapi.chebada.com"],
+      "body-rewrite": [
+        // 开屏素材
+        String.raw`^https://mobileapi\.chebada\.com(?::443)?/publicv2/api/v001/infodeliver/getmerchantad/?(?:\?.*)?$ response-replace-regex ^\S{780}\S{780}$ {}`,
+      ],
+    },
+  },
   // 可莉🅥 · https://hub.kelee.one/plugins/WexinMiniPrograms_Remove_ads.lpx
   "微信小程序": {
     http: {

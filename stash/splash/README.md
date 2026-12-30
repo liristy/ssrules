@@ -19,7 +19,7 @@
 2. HTTPS 改写需要 Stash 开启 MITM 并信任自己生成的证书。已有可用证书时无需重新生成。不要导入他人提供的私钥或根证书。
 3. 退出目标应用后重新打开，查看 Stash 请求记录。旧的缓存素材可能继续显示。若页面、视频或通知异常，先停用该覆写复查。其他广告覆写及主配置原有的 AdBlock、隐私规则会独立生效。
 
-主文件覆盖 31 个应用或小程序组，有 48 条 URL 改写、15 条 jq 正文改写、1 条 Mock 静态响应、6 条脚本绑定（共用 3 个内嵌脚本），共 50 个明确的 MITM 主机。没有通配符主机、分流规则、全局 QUIC 或 DNS 修改。参阅 Stash 的 [HTTP 改写](https://stash.wiki/http-engine/rewrite)、[脚本请求与响应](https://stash.wiki/script/rewrite-requests)和[内嵌脚本](https://stash.wiki/script/manage-script)说明。
+主文件覆盖 32 个应用或小程序组，有 48 条 URL 改写、15 条 jq 正文改写、1 条正文正则替换、1 条 Mock 静态响应、6 条脚本绑定（共用 3 个内嵌脚本），共 51 个明确的 MITM 主机。没有通配符主机、分流规则、全局 QUIC 或 DNS 修改。参阅 Stash 的 [HTTP 改写](https://stash.wiki/http-engine/rewrite)、[脚本请求与响应](https://stash.wiki/script/rewrite-requests)和[内嵌脚本](https://stash.wiki/script/manage-script)说明。
 
 更新时只启用一个版本。MITM 在主机级生效，具体改写再按路径或字段筛选。新增的招商银行主机仅为 `webappcfg.paas.cmbchina.com`，仅匹配开屏配置路径。若银行或携程等应用连接异常，请停用覆写复查，不要关闭证书校验。
 
@@ -39,6 +39,7 @@
 | 中国电信 | 欢迎页启动动画 | — |
 | 铁路12306 | 仅为 POST 请求中的 0007 广告位返回占位素材 | — |
 | 高德地图 | 开屏请求和两个配置字段 | 打车运营弹窗字段 |
+| 巴士管家 | getmerchantad 仅匹配实测开屏正文长度 | — |
 | 贝壳 | 启动页及初始化中的 bootpage | — |
 | 哔哩哔哩 | 开屏列表本地返回空配置，处理展示、活动和品牌开屏素材 | — |
 | 大麦 | 启动欢迎页 | 营销弹窗 |
@@ -64,6 +65,8 @@
 规则按 URL 或特定字段识别，无法保证所有版本均有效。盒马按文件路径、客户端和视频起始字节判断，同样特征的普通视频可能误拦。叮咚按已观察的预加载参数组合识别，华住会与转转按弹窗接口识别，若上游在同一接口投放业务通知，也可能受影响。未加入通用弹窗屏蔽、证书绕过、页面整理或第三方远程脚本。
 
 ## 来源与维护
+
+巴士管家的接口参考 [Mr.Tlyer 的版本记录](https://ntnas.top/archives/52/)和[原规则](https://github.com/MrTlyer/js/blob/main/bsgj.conf)。可莉和 fmz200 的清单中未找到对应条目。实机抓包显示 `mobileapi.chebada.com` 的 `getmerchantad` 由多个广告位共用。实测临时覆写只把解压后恰好为 1560 个非空白字符的正文换为 `{}`，五次命中，未改写 `getmerchantadlist` 和 `getcontentad`。该长度是样本特征，素材变化后可能漏拦，其他广告位长度相同时也可能误拦。若出现异常可单独停用「巴士管家」。
 
 - **铁路12306** 参考 [RuCu6、可莉的插件](https://hub.kelee.one/plugins/12306_remove_ads.lpx)和 [fmz200 引用的 kokoryh 脚本](https://github.com/kokoryh/Script/blob/master/js/12306.js)。对 ad.12306.cn 的 getAdList 识别 0007，以单条无有效下载地址的占位素材响应。保留 G0054 和其他广告位，不处理购票网关。
 - **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。处理 sns、startup、discardrp 和 home 四个主机的 /gateway/api/umetrip/native。用请求头 rpid 或响应外层字段 5 确认业务号 1000019，两者冲突时放行。保留 1000002 等其他业务，不整段拒绝网关或图片域名。

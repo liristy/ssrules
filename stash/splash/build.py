@@ -41,6 +41,9 @@ class Pack:
             else:
                 section = 'script'
                 rule = {**action, 'match': pattern}
+        elif action.startswith('response-replace-regex '):
+            section = 'body-rewrite'
+            rule = pattern + ' ' + action
         elif action.startswith('response-jq '):
             section = 'body-rewrite'
             # Optional field access on unexpected JSON types can emit zero results.
@@ -110,6 +113,10 @@ add('高德地图', '开屏配置', 'm5.amap.com', '/ws/shield/frogserver/aocs/u
 add('高德地图', '打车营销弹窗', 'm5-zb.amap.com', '/ws/boss/car/order/content_info',
     '/ws/boss/car/order/content_info?os=ios',
     'response-jq if (.data.lubanData? | type) == "object" then del(.data.lubanData.popup) else . end')
+# 巴士管家多个广告位共用接口。只匹配实测开屏正文（1560 个非空白字符），
+# 拆成两段以兼容限制单个重复次数的正则引擎。不要扩大到 getmerchantadlist。
+add('巴士管家', '开屏素材', 'mobileapi.chebada.com', r'(?::443)?/publicv2/api/v001/infodeliver/getmerchantad',
+    '/publicv2/api/v001/infodeliver/getmerchantad', r'response-replace-regex ^\S{780}\S{780}$ {}')
 add('贝壳', '开屏配置', 'apps.api.ke.com', '/config/config/bootpage', '/config/config/bootpage?city=1')
 add('贝壳', '开屏字段', 'apps.api.ke.com', '/platform/shellapp/homepage/initData/mini',
     '/platform/shellapp/homepage/initData/mini?os=ios',

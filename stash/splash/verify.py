@@ -7,8 +7,8 @@ import jq
 from build import main, HERE, SOURCES
 
 assert set(SOURCES) == {case[0] for case in main.cases}
-assert len(set(main.hosts)) == 50
-assert len({c[0] for c in main.cases}) == 31
+assert len(set(main.hosts)) == 51
+assert len({c[0] for c in main.cases}) == 32
 assert not {'apimg.qunliao.info','oss.umetrip.com','img.umetrip.com','img.meituan.net'}.intersection(main.hosts)
 assert not {'www.youtube.com','www.zhihu.com','www.taobao.com','api.weibo.cn',
             'consumer.fcbox.com','afd.baidu.com','testflight.apple.com'}.intersection(main.hosts)
@@ -60,6 +60,12 @@ for path in (
 ):
     assert sum(bool(re.search(c[3],path)) for c in main.cases)==1,path
 negatives = '''
+mobileapi.chebada.com/publicv2/api/v001/infodeliver/getmerchantadlist
+mobileapi.chebada.com/publicv2/api/v001/infodeliver/getmerchantad/extra
+mobileapi.chebada.com/publicv2/api/v001/infodeliver/getcontentad
+mobileapi.chebada.com/publicv2/api/v001/homepage/getHomePageInfoNew
+mobileapi.chebada.com/bus3/order/hotline
+mobileapi.chebada.com.example.org/publicv2/api/v001/infodeliver/getmerchantad
 ap.dongdianqiu.com/plat/v40
 ap.dongdianqiu.com/plat/v4/news
 apimg.qunliao.info/news/1.png
@@ -187,6 +193,17 @@ for app, purpose, section, pattern, url in main.cases:
     assert not re.search(pattern,url.replace(host,host+'.example.org'))
     if section=='body-rewrite':
         row, = [s for s in http[section] if s.startswith(pattern+' ')]
+        if app == '巴士管家':
+            assert re.fullmatch(pattern, url.replace('.com/', '.com:443/') + '/?v=1')
+            assert not re.match(pattern, url.replace('https:', 'http:'))
+            _, action, regex, replacement = row.split()
+            assert action == 'response-replace-regex'
+            for size in (172, 1559, 1560, 1561, 2176, 3756):
+                sample = 'a' * size
+                assert re.sub(regex, replacement, sample) == ('{}' if size == 1560 else sample)
+            for sample in ('{}', 'a'*779 + ' ' + 'a'*780, 'a'*780 + '\n' + 'b'*779):
+                assert re.sub(regex, replacement, sample) == sample
+            continue
         expr = jq.compile(row.split(' response-jq ',1)[1])
         key, = [s for s in examples if s in url]
         before, after = examples[key]

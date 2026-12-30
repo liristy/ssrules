@@ -79,6 +79,15 @@
     "version": "2026-10-20",
     "references": []
   },
+  "巴士管家": {
+    "author": "Mr.Tlyer",
+    "url": "https://github.com/MrTlyer/js/blob/main/bsgj.conf",
+    "version": "2024-04-18",
+    "references": [
+      "https://ntnas.top/archives/52/",
+      "https://stash.wiki/http-engine/rewrite"
+    ]
+  },
   "贝壳": {
     "author": "可莉🅥",
     "url": "https://hub.kelee.one/plugins/Beike_remove_ads.lpx",
