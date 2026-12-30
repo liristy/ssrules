@@ -50,10 +50,17 @@ class LayoutTests(unittest.TestCase):
         self.assertTrue(all(',' not in d and '/' not in d for d in domains))
         self.assertTrue({'+.openai.com', '+.chatgpt.com', '+.oaiusercontent.com', '+.oaistatic.com',
                          'openai-api.arkoselabs.com'} <= set(domains))
-        for domain in ('stripe.com', 'auth0.com', 'sentry.io', 'arkoselabs.com', 'azureedge.net',
-                       'livekit.cloud', 'blob.core.windows.net', 'cloudflare.net'):
+        self.assertTrue({'+.stripe.com', '+.auth0.com', '+.sentry.io', '+.intercom.io', '+.intercomcdn.com',
+                         '+.api.statsig.com', '+.host.livekit.cloud', '+.turn.livekit.cloud',
+                         '+.client-api.arkoselabs.com', 'browser-intake-datadoghq.com',
+                         'static.cloudflareinsights.com'} <= set(domains))
+        for domain in ('arkoselabs.com', 'azureedge.net', 'livekit.cloud', 'blob.core.windows.net',
+                       'cloudflare.net', 'statsig.com', 'cloudflareinsights.com'):
             self.assertNotIn('+.' + domain, domains)
             self.assertNotIn(domain, domains)
+        self.assertNotIn('+.browser-intake-datadoghq.com', domains)
+        self.assertNotIn('+.static.cloudflareinsights.com', domains)
+        self.assertNotIn('IP-ASN,20473', '\n'.join(config['rules']))
 
     def test_ai_before_media_and_vendor_rules(self):
         config = load('mihomo/config.yaml')

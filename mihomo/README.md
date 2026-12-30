@@ -12,7 +12,7 @@ Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUT
 
 `OpenAI` 策略组承接桌面 AI 进程和各项 AI 服务。Gemini 使用 blackmatrix7 上游规则，[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。[AI 域名补充](rules/AI_Domain.yaml) 覆盖 Claude 网页及 Anthropic API、Google AI Studio、Gemini 补充接口和 Microsoft Copilot。上述规则优先于媒体、Google 与 Microsoft，通用登录和搜索仍按原有规则分流。
 
-[OpenAI 域名](rules/OpenAI_Domain.yaml) 选取 blackmatrix7 和 v2fly 的专属域名，覆盖 ChatGPT、登录、上传及静态资源。共享服务按专属主机匹配，保留 Stripe、Auth0、Sentry 等其他租户的正常分流。此集合不匹配整个 AS20473 或未经确认的云主机 IP。域名来源和许可见文件注释。
+[OpenAI 域名](rules/OpenAI_Domain.yaml) 选取 blackmatrix7 和 v2fly 的规则，覆盖 ChatGPT、登录、上传、静态资源及第三方依赖。Stripe、Auth0、Sentry 等按域名后缀匹配，其他应用访问这些域名也可能走 `OpenAI`。广告和隐私规则仍优先。此集合只匹配域名，不含 AS20473 或 IP 网段。来源和许可见文件注释。
 
 [桌面 AI 进程规则](rules/AI_Process.yaml)由主配置以 `AI_Process` classical 集合引用，统一进入 `OpenAI` 策略组，包含 Claude UDP 123 组合规则、Claude Code 和 Codex 的原生进程名。保持 `find-process-mode: strict`，更新主配置即可加载，规则适用于运行客户端的本机，按日志识别到的实际进程名匹配。旧 Node.js 安装需按独立路径补充 `PROCESS-PATH`，不启用通用 `node.exe` 分流。
 
