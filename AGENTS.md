@@ -35,7 +35,7 @@
 
 | 场景 | 核对要点 |
 | --- | --- |
-| 前置检查 | 两条回环保护规则先于局域网放行，`DST-PORT` 与 `mixed-port` 一致，`no-resolve` 写在各自的 IP 条件中。只有本机代理端口回环应被拒绝。随后 `Lan` 直连（含 `jyq.`），`Hijacking_DNS` 检查公网污染地址并走 `Verizon`，允许解析 |
+| 前置检查 | `LoopbackGuard` 先于局域网放行，构建时从 `mixed-port` 生成 IPv4 和 IPv6 两条端口条件，主规则保留 `REJECT,no-resolve`。只有本机代理端口回环应被拒绝。随后 `Lan` 直连（含 `jyq.`），`Hijacking_DNS` 检查公网污染地址并走 `Verizon`，允许解析 |
 | 广告与下载 | 隐私和广告优先于下载、AI、TikTok。保留 `snssdk.com` 直连，不为 `mssdk.tiktokw.us` 加 Media 例外。国内域名和优先直连下载的 DNS 引用随规则集一起维护 |
 | AI 与厂商 | 保留 OpenAI 原有第三方依赖，不恢复 AS20473 或旧 IP 段，不放宽共享父域。AI 在媒体、Google 和 Microsoft 之前。保留 `find-process-mode: strict`，不按通用 `node` 或 `node.exe` 分流 |
 | 媒体 | `Media_Extra → Emby → Media_Domain`。只有 TikTok 匹配优先于 Emby，其他媒体条件遇到 Emby 关键词时继续向下匹配。保留共享 CDN 中的专用媒体主机。`Media_Extra` 和后置的 `GlobalMedia` 均保留 `no-resolve` |
@@ -49,22 +49,22 @@
 
 | 客户端 | 远程分流文件 | 主规则 |
 | --- | --- | --- |
-| Mihomo | 28 份 main 成品和 1 份 ChinaIP | 35 条 |
-| Stash | 移除 Application_CN 并展开 Hijacking_DNS 后为 26 份 main 成品和 1 份 ChinaIP | 基础分流转换后 49 条，另加实际功能覆写 |
+| Mihomo | 30 份 main 成品和 1 份 ChinaIP | 33 条 |
+| Stash | 移除 Application_CN 并展开 Hijacking_DNS 后为 28 份 main 成品和 1 份 ChinaIP | 基础分流转换后 47 条，另加实际功能覆写 |
 
 ### 输入与输出
 
 - `mihomo/sources.yaml` 记录 blackmatrix7、Cats-Team AdRules 等来源、路径、类型、版本和许可。每次构建按仓库固定同一提交。精选子集保留原始来源和匹配范围，避免把整套上游规则引入专项分流。
 - `mihomo/policy.yaml` 维护本地增补、排除和业务归类。`mihomo/build.py` 生成 `mihomo/rules/build/` 成品，`mihomo/validate.py` 验证。AdRules 生成 `AdBlock.txt`，使用 `domain` 和 `text`。仅 `ChinaIP` 继续直接引用 MetaCubeX。
-- 基础分流不用 `type: inline`。回环保护和 Emby 关键词直接写入主配置的 `rules`。所有 `rule-providers` 使用 HTTP 订阅，主配置不放 `payload`。
+- 基础分流不用 `type: inline`。主配置通过 `RULE-SET` 引用 `LoopbackGuard` 和 `Emby`，两者均为统一构建的 `classical` 规则集。所有 `rule-providers` 使用 HTTP 订阅，主配置不放 `payload`。
 - `policy.yaml` 的 `hijacking_dns`、`proxy_revise` 和 `game_domains` 分别生成 `Hijacking_DNS`、`ProxyRevise` 和 `Game_Domain`。前两组都保留解析能力，游戏域名与 Microsoft 的排除项共用一份输入。
 
 | 业务 | 构建和匹配方式 |
 | --- | --- |
-| 自用域名 | `lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游 Lan 去重合并成 `Lan.yaml`，保留 `classical` 和末尾的点。顺序为 `IPv4/IPv6 回环保护 → Lan → Hijacking_DNS`，Lan 走 `DIRECT,no-resolve`。`jyq.openai.com` 应直连，`jyq-hub.openai.com` 应走 OpenAI |
+| 自用域名 | `lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游 Lan 去重合并成 `Lan.yaml`，保留 `classical` 和末尾的点。顺序为 `LoopbackGuard → Lan → Hijacking_DNS`，Lan 走 `DIRECT,no-resolve`。`jyq.openai.com` 应直连，`jyq-hub.openai.com` 应走 OpenAI |
 | 直连与下载 | `download` 和上游 GameDownloadCN、Download 按类型拆成 `Download_Domain` 和 `Download`，DNS 同步引用 `rule-set:Download_Domain,Download` |
 | AI | `ai_domains`、`ai_processes` 与上游 Gemini 按类型合成 `AI_Domain` 和 `AI`，都走 OpenAI |
-| 媒体 | 先排除上游共享父域，再合入精选主机。`media_exclude_exact` 只从媒体域名中扣除精确主机。`edgedl.me.gvt1.com` 不命中媒体域名，其子域及其他 `gvt1.com` 仍可命中。构建器将剩余父域条件、`tiktok` 和 `media_clients` 合成 `Media_Extra`，从主分流读取指向 Emby 的 DOMAIN-KEYWORD 条件 |
+| 媒体 | 先排除上游共享父域，再合入精选主机。`media_exclude_exact` 只从媒体域名中扣除精确主机。`edgedl.me.gvt1.com` 不命中媒体域名，其子域及其他 `gvt1.com` 仍可命中。构建器将剩余父域条件、`tiktok` 和 `media_clients` 合成 `Media_Extra`，从 `emby_keywords` 生成 Emby，复用其条件为非 TikTok 条目添加排除项 |
 | 游戏 | 游戏和平台采用同一上游版本。`platforms` 按精确主机和后缀转为 classical，与 `platform_keywords` 合并为 GamePlatform。Microsoft 从 `platforms` 和 `game_domains` 获取排除项。核对 `microsoft.xbox.com`、`onedrive.minecraft.net`、`epicgames.microsoft.com` 和 OneDrive 进程 |
 | 通用代理 | 对照 Global 和 Global_Domain 去重后，将 `services` 追加到 Global 末尾。保持 Global_Domain、China、GlobalMedia、Global 的相对顺序，不能给整个 Global 加 `no-resolve` |
 | 国内 IP | 当前主配置保留 ChinaIP 和 GEOIP,CN 直连，不单独放行 AS132203。Stash 针对旧版 ChinaMax_IP 的兼容转换保留原有行为 |
@@ -85,7 +85,7 @@
 
 ### 验证和发布
 
-使用 `Global.v2.yaml` 和 `GamePlatform.v2.yaml` 的新配置有独立缓存。旧订阅过渡期保留 `rules/build/` 下由 `routing.py` 的 `LEGACY` 标记的文件，包括旧 Global、Service_Delta 和纯域名版 GamePlatform。构建时不得覆写。改动主规则中的 Emby 关键词或 `policy.yaml` 的 `game_domains` 后需一起重建关联集合，并检查旧缓存与新规则的兼容性。
+使用 `Global.v2.yaml` 和 `GamePlatform.v2.yaml` 的新配置有独立缓存。旧订阅过渡期保留 `rules/build/` 下由 `routing.py` 的 `LEGACY` 标记的文件，包括旧 Global、Service_Delta 和纯域名版 GamePlatform。构建时不得覆写。改动 `mixed-port` 后重建 LoopbackGuard 并同步刷新客户端的主配置和规则缓存。改动 `policy.yaml` 的 `emby_keywords` 或 `game_domains` 后需一起重建关联集合，并检查旧缓存与新规则的兼容性。
 
 1. 自动更新仅覆盖基础分流，不刷新或发布 Stash 插件。工作流在默认分支 `main` 每日调度，显式检出并只更新 `main`。支持手动触发和构建输入变更触发，避免生成文件重复触发自身。
 2. 在隔离目录构建，使用同一批上游快照比较迁移前后的命中。检查空文件、无效类型、异常增删、未引用集合、DNS 和 Sub-Store 转换。用正反例确认只有预期流量改变出口。下载失败、冲突无法安全处理或验证失败时保留上一版，不发布部分结果。

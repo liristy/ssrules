@@ -5,7 +5,7 @@ from hashlib import sha256
 from ipaddress import ip_address, ip_network
 
 from routing import (BASE_URL, DIST, LEGACY, LOCK, ROOT, domain_hits, emby_conditions, filename, load,
-                     operands, parse_rules, require, split_rules, within)
+                     loopback_guard, operands, parse_rules, require, split_rules, within)
 
 
 def match_condition(rule, host, process='', ip=None):
@@ -48,8 +48,6 @@ def check_routes(config, rows):
         for rule in config['rules']:
             parts = rule.removesuffix(',no-resolve').split(',')
             if parts[0] == 'MATCH':
-                return parts[-1]
-            if parts[0] == 'DOMAIN-KEYWORD' and parts[1].lower() in host:
                 return parts[-1]
             if parts[0] == 'RULE-SET' and matches(parts[1], host):
                 return parts[-1]
@@ -100,25 +98,20 @@ def check_outputs(directory=DIST, lock=None):
     refs = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(rules)))
     require(refs == set(providers), f'Provider reference mismatch: {refs ^ set(providers)}')
     start = rules.index('RULE-SET,AI_Domain,OpenAI') + 1
-    emby = [x + ',Emby' for x in emby_conditions(rules)]
-    require(rules[start:start+6+len(emby)] == [
-        'RULE-SET,Media_Extra,Media,no-resolve', *emby, 'RULE-SET,Media_Domain,Media',
+    require(rules[start:start+7] == [
+        'RULE-SET,Media_Extra,Media,no-resolve', 'RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media',
         'RULE-SET,Google,Google', 'RULE-SET,Apple_Domain,Apple', 'RULE-SET,Apple,Apple',
         'RULE-SET,Microsoft,Microsoft'], 'Media or vendor precedence changed')
-    port = config['mixed-port']
-    require(rules[:4] == [
-        f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT',
-        f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128,no-resolve)),REJECT',
-        'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'],
-        'Check loopback addresses, mixed-port and LAN precedence')
-    require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules[2:]), 'Review main rule logic')
+    require(rules[:3] == ['RULE-SET,LoopbackGuard,REJECT,no-resolve', 'RULE-SET,Lan,DIRECT,no-resolve',
+                          'RULE-SET,Hijacking_DNS,Verizon'], 'Check loopback and LAN precedence')
+    require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules), 'Review main rule logic')
     start = rules.index('RULE-SET,Microsoft,Microsoft') + 1
     require(rules[start:start+4] == ['RULE-SET,ProxyRevise,GLOBAL', 'RULE-SET,Application_CN,DIRECT',
                                     'RULE-SET,Direct,DIRECT', 'RULE-SET,China_Domain,DIRECT'],
             'Check priority proxy and domestic direct rules')
     require({'Service_Delta', 'GamePlatform_Extra'}.isdisjoint(refs), 'Obsolete provider reference')
-    require(all(providers[k]['behavior'] == 'classical' for k in ('GamePlatform', 'Global')),
-            'Merged providers require classical rules')
+    require(all(providers[k]['behavior'] == 'classical' for k in ('LoopbackGuard', 'Emby', 'GamePlatform', 'Global')),
+            'Check classical provider types')
     require(rules[-10:] == [
         'RULE-SET,Game_Domain,Game', 'RULE-SET,GamePlatform,Steam', 'RULE-SET,Game,Game',
         'RULE-SET,Global_Domain,GLOBAL', 'RULE-SET,China,DIRECT',
@@ -159,6 +152,8 @@ def check_outputs(directory=DIST, lock=None):
         require(LEGACY <= actual, 'Missing previous subscription files')
         actual -= LEGACY
     require(files == actual == set(lock['outputs']), 'Check missing or obsolete artifacts')
+    require(content['LoopbackGuard'] == loopback_guard(config['mixed-port']), 'Stale LoopbackGuard')
+    require(content['Emby'] == emby_conditions(load(ROOT / 'policy.yaml')['emby_keywords']), 'Stale Emby')
     require('DOMAIN-KEYWORD,jyq.' in content['Lan'], 'Missing personal LAN keyword')
     require(not any(x.startswith('IP-') for x in content['AI']), 'Unexpected IP rule in AI')
     require(set(content['AI_Domain']).isdisjoint({'+.cloudflare.net', '+.azureedge.net',

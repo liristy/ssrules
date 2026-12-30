@@ -10,15 +10,15 @@
 
 | 入口 | 用途 |
 | --- | --- |
-| [config.yaml](config.yaml) | 主配置、DNS、策略组、回环保护、Emby 关键词和匹配顺序。保持无注释，保留 DNS 值中的 `#DIRECT` 和 `#PROXY` |
+| [config.yaml](config.yaml) | 主配置、DNS、策略组、回环保护端口和匹配顺序。保持无注释，保留 DNS 值中的 `#DIRECT` 和 `#PROXY` |
 | [sources.yaml](sources.yaml) | 上游仓库、分支、许可文件和每个输入的行为类型与相对路径 |
 | [policy.yaml](policy.yaml) | 自用关键词、业务增补、精选子集、媒体和广告排除范围 |
 | [build.py](build.py) · [routing.py](routing.py) | 下载、解析、合并、去重和分类 |
 | [sources.lock.json](sources.lock.json) | 两个上游的提交号、输入和成品的 SHA-256 与条目数 |
-| [rules/build/](rules/build/) | 当前生成 28 份订阅成品，包含 AdBlock.txt 和 27 份 YAML，另保留 7 份旧订阅文件 |
+| [rules/build/](rules/build/) | 当前生成 30 份订阅成品，包含 AdBlock.txt 和 29 份 YAML，另保留 7 份旧订阅文件 |
 | [validate.py](validate.py) · [test_routing.py](test_routing.py) | 离线检查成品、主配置引用、分流样例与失败处理 |
 
-Mihomo 使用 28 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml)。主配置包含 35 条分流规则，所有规则集均通过 HTTP 加载。Sub-Store 转换为 Stash 时移除 Windows 应用组，下载并原位展开污染地址网段，保留 27 份远程分流文件和 49 条基础规则。详细操作见 [Stash 说明](../stash/README.md)。
+Mihomo 使用 30 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml)。主配置包含 33 条分流规则，所有规则集均通过 HTTP 加载。Sub-Store 转换为 Stash 时移除 Windows 应用组，下载并原位展开污染地址网段，保留 29 份远程分流文件和 47 条基础规则。详细操作见 [Stash 说明](../stash/README.md)。
 
 首次迁移时先发布 `main/mihomo/rules/build/` 对应的成品，再切换主配置。新缓存位于 `./ruleset/build/`。旧的 [rules/](rules/) 顶层 YAML 保留给尚未更新主配置的客户端，并保留历史来源说明。改这些兼容文件不会改变新构建。首次切换或主规则变更后刷新主配置，Stash 重新执行 Sub-Store 文件处理。`Hijacking_DNS` 的网段变更后，Stash 也要重新执行文件处理。其余远程规则集按客户端的更新周期刷新。
 
@@ -28,7 +28,7 @@ Mihomo 使用 28 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubus
 
 | 顺序 | 生效范围与维护入口 |
 | --- | --- |
-| 1. 本机和局域网 | 最前面的两条 AND 规则只拒绝访问本机代理端口的连接。修改 `mixed-port` 时同步两条 `DST-PORT`，保留 IP 条件内的 `no-resolve`。`lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游合并，由 Lan 直连。保留关键词结尾的点。`hijacking_dns` 生成 Hijacking_DNS，只检查已知公网污染地址并走 Verizon，仍允许解析 |
+| 1. 本机和局域网 | [LoopbackGuard](rules/build/LoopbackGuard.yaml) 按 `mixed-port` 生成两条回环保护规则，仅拒绝指向该端口的 `127.0.0.1` 和 `::1`。主规则保留 `no-resolve`，排在 Lan 前。修改端口时重建该规则集，并同步刷新主配置和规则缓存。`lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游合并，由 Lan 直连。保留关键词结尾的点。`hijacking_dns` 生成 Hijacking_DNS，只检查已知公网污染地址并走 Verizon，仍允许解析 |
 | 2. 隐私与广告 | Privacy_Domain、Privacy、AdBlock、Block 按顺序匹配。`block` 维护额外拦截关键词。隐私集合继续参与 Fake IP 过滤 |
 | 3. 优先直连和下载 | `download` 与上游 GameDownloadCN、Download 拆分为 Download_Domain 和 Download。保留 snssdk.com、Steam 云存储、下载 CDN、Valve 网段及 AS32590 的直连范围。两个集合和国内域名使用国内直连 DoH |
 | 4. 支付和 AI | PayPal 独立。`ai_domains`、`ai_processes` 和 Gemini 生成 AI_Domain、AI，匹配 OpenAI、Claude、Grok、Gemini、Copilot 等。保留原第三方依赖和 Claude UDP 123 组合规则，不包含 AS20473 或旧 IP 段。进程匹配使用 strict，不接管通用 Node.js 进程 |
@@ -39,9 +39,9 @@ Mihomo 使用 28 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubus
 
 ### 媒体、微软与游戏的构建规则
 
-- **TikTok 与 Emby**。`Media_Extra` 合并 `tiktok`、`media_clients` 和需要精确排除主机的父域条件。只有原 TikTok 条目优先于 Emby。构建器从主分流读取直接指向 Emby 的 `DOMAIN-KEYWORD` 规则，为其余条目加上排除条件。因此 `emby.tiktok.com` 走 Media，`emby.netflix.com` 仍走 Emby。
+- **TikTok 与 Emby**。`Media_Extra` 合并 `tiktok`、`media_clients` 和需要精确排除主机的父域条件。只有原 TikTok 条目优先于 Emby。构建器从 `policy.yaml` 的 `emby_keywords` 生成 [Emby](rules/build/Emby.yaml)，再用相同的关键词为其余条目加上排除条件。修改关键词后一起重建 Emby 和 Media_Extra。因此 `emby.tiktok.com` 走 Media，`emby.netflix.com` 仍走 Emby。
 - **媒体域名**。先用 `media_exclude` 过滤上游的共享父域，再合入 `media_domains` 中的专用主机。最后应用 `media_exclude_exact`。例如 `edgedl.me.gvt1.com` 跳过媒体域名匹配，其他 `gvt1.com` 和 `sub.edgedl.me.gvt1.com` 仍可匹配媒体。进程或已知 IP 仍可独立命中，与原配置一致。
-- **微软与游戏**。从 `platforms` 和 `game_domains` 读取域名，删除 Microsoft 中被完全覆盖的条目。对更宽的父域、关键词和 OneDrive 进程生成排除条件。例如 `microsoft.xbox.com` 仍可进入 Steam，`onedrive.minecraft.net` 仍可进入 Game。修改 `game_domains` 后一并重建 Game_Domain、Microsoft 和 Game。修改 Emby 关键词时重建 Media_Extra 并刷新主配置。
+- **微软与游戏**。从 `platforms` 和 `game_domains` 读取域名，删除 Microsoft 中被完全覆盖的条目。对更宽的父域、关键词和 OneDrive 进程生成排除条件。例如 `microsoft.xbox.com` 仍可进入 Steam，`onedrive.minecraft.net` 仍可进入 Game。修改 `game_domains` 后一并重建 Game_Domain、Microsoft 和 Game。
 - **游戏平台**。[GamePlatform.v2.yaml](rules/build/GamePlatform.v2.yaml) 使用 classical，精确主机转换为 DOMAIN，后缀转换为 DOMAIN-SUFFIX，最后追加四项 DOMAIN-KEYWORD。关键词不参与 Microsoft 的域名排除，因此 `epicgames.microsoft.com` 仍走 Microsoft，`cdn-epicgames.example` 走 Steam。
 
 ### 通用代理和旧订阅兼容

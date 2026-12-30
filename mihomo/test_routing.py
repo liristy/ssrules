@@ -11,8 +11,8 @@ import yaml
 
 import build
 from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, compile_global, compile_media,
-                     compile_microsoft, domain_hits, emby_conditions, filename, load, parse_rules, split_rules,
-                     subtract_domains)
+                     compile_microsoft, domain_hits, emby_conditions, filename, load, loopback_guard,
+                     parse_rules, split_rules, subtract_domains)
 from validate import match_condition
 
 
@@ -94,17 +94,31 @@ class RuleTests(unittest.TestCase):
         self.assertIn('240e:5a:2003:3131::41/128', policy['hijacking_dns'])
         self.assertIn('IP-CIDR,179.255.0.0/16', policy['proxy_revise'])
 
-    def test_emby_conditions_follow_main_rules(self):
-        rules = load(ROOT / 'config.yaml')['rules']
-        self.assertEqual(emby_conditions(rules), ['DOMAIN-KEYWORD,emby', 'DOMAIN-KEYWORD,jellyfin'])
-        for invalid in ([], ['RULE-SET,Emby,Emby'], ['DOMAIN-KEYWORD,,Emby']):
+    def test_loopback_guard_follows_mixed_port(self):
+        self.assertEqual(loopback_guard(18080), [
+            'AND,((DST-PORT,18080),(IP-CIDR,127.0.0.1/32))',
+            'AND,((DST-PORT,18080),(IP-CIDR6,::1/128))'])
+        for port in (True, 0, 65536, '7890', None):
+            with self.subTest(port=port), self.assertRaises(ValueError):
+                loopback_guard(port)
+
+    def test_emby_provider_and_media_exclusions_share_keywords(self):
+        policy = load(ROOT / 'policy.yaml')
+        emby = load(DIST / filename('Emby'))['payload']
+        self.assertEqual(emby, ['DOMAIN-KEYWORD,emby', 'DOMAIN-KEYWORD,jellyfin'])
+        self.assertEqual(emby, emby_conditions(policy['emby_keywords']))
+        extra = load(DIST / filename('Media_Extra'))['payload']
+        for rule in extra[len(policy['tiktok']):]:
+            for condition in emby:
+                self.assertIn(f'(NOT,(({condition})))', rule)
+        for invalid in ([], [''], ['bad,keyword'], ['bad)'], 'emby'):
             with self.assertRaises(ValueError):
                 emby_conditions(invalid)
 
     def test_media_priority_and_no_resolve(self):
         policy = load(ROOT / 'policy.yaml')
         cfg = load(ROOT / 'config.yaml')
-        emby = emby_conditions(cfg['rules'])
+        emby = emby_conditions(policy['emby_keywords'])
         extra = load(DIST / filename('Media_Extra'))['payload']
         domains = set(load(DIST / filename('Media_Domain'))['payload'])
         self.assertIn('RULE-SET,Media_Extra,Media,no-resolve', cfg['rules'])

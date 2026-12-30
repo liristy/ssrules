@@ -120,7 +120,7 @@ def publish(stage, check):
 def build(refresh=False, offline=False, check=False):
     upstream, lock = inputs(refresh, offline)
     config = load(ROOT / 'config.yaml')
-    result = compile_rules(upstream, load(ROOT / 'policy.yaml'), config['rules'])
+    result = compile_rules(upstream, load(ROOT / 'policy.yaml'), config['mixed-port'])
     lock['outputs'] = {}
     with tempfile.TemporaryDirectory(prefix='stage-', dir=CACHE) as tmp:
         stage = Path(tmp)

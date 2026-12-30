@@ -259,6 +259,13 @@ proxy-groups:
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png
 rule-providers:
+  LoopbackGuard:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/LoopbackGuard.yaml
+    path: ./ruleset/build/LoopbackGuard.yaml
   Lan:
     behavior: classical
     type: http
@@ -343,6 +350,13 @@ rule-providers:
     interval: 86400
     url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/Media_Extra.yaml
     path: ./ruleset/build/Media_Extra.yaml
+  Emby:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/Emby.yaml
+    path: ./ruleset/build/Emby.yaml
   Media_Domain:
     behavior: domain
     type: http
@@ -463,8 +477,7 @@ rule-providers:
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
     path: ./ruleset/ChinaIP-clean.yaml
 rules:
-  - AND,((DST-PORT,7890),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT
-  - AND,((DST-PORT,7890),(IP-CIDR6,::1/128,no-resolve)),REJECT
+  - RULE-SET,LoopbackGuard,REJECT,no-resolve
   - RULE-SET,Lan,DIRECT,no-resolve
   - RULE-SET,Hijacking_DNS,Verizon
   - RULE-SET,Privacy_Domain,AdBlock
@@ -477,8 +490,7 @@ rules:
   - RULE-SET,AI,OpenAI
   - RULE-SET,AI_Domain,OpenAI
   - RULE-SET,Media_Extra,Media,no-resolve
-  - DOMAIN-KEYWORD,emby,Emby
-  - DOMAIN-KEYWORD,jellyfin,Emby
+  - RULE-SET,Emby,Emby
   - RULE-SET,Media_Domain,Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple

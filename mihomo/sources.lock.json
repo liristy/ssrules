@@ -134,6 +134,10 @@
       "count": 90,
       "sha256": "92420d19686a4b7461827c08de14b01dc5d2b90601377ef2963fe31176c562f2"
     },
+    "Emby.yaml": {
+      "count": 2,
+      "sha256": "321fcdea542eaee46b3a3f43e3497475b9c1de654daa6b83c4d21195966bd955"
+    },
     "Game.yaml": {
       "count": 398,
       "sha256": "61e7365b2384416e83f8a9ec92a96dc87909c4e9738176229598791087119988"
@@ -169,6 +173,10 @@
     "Lan.yaml": {
       "count": 143,
       "sha256": "a525776ba739bda920d687c318bd4d0cc8b1295ee0d59b33d60dbd6aaefbc1e7"
+    },
+    "LoopbackGuard.yaml": {
+      "count": 2,
+      "sha256": "b974cd995406e4efeb3f5eb621dd461253c7ff4173e62cef9de812c219320d00"
     },
     "Media_Domain.v2.yaml": {
       "count": 1369,

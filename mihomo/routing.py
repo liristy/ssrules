@@ -200,12 +200,17 @@ def compile_blocks(upstream, policy):
     return out
 
 
-def emby_conditions(rules):
-    conditions = [rule.removesuffix(',Emby') for rule in rules if rule.endswith(',Emby')]
-    require(conditions and all(x.startswith('DOMAIN-KEYWORD,') for x in conditions), 'Review Emby priority')
-    for condition in conditions:
-        check_rule(condition)
-    return conditions
+def loopback_guard(port):
+    require(type(port) is int and 1 <= port <= 65535, 'Invalid mixed-port for LoopbackGuard')
+    return [f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32))',
+            f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128))']
+
+
+def emby_conditions(keywords):
+    require(isinstance(keywords, list) and keywords and
+            all(isinstance(x, str) and x and x.strip() == x and not re.search(r'[,()]', x)
+                for x in keywords), 'Invalid emby_keywords')
+    return ['DOMAIN-KEYWORD,' + x for x in unique(keywords)]
 
 
 def compile_media(source, policy, emby):
@@ -265,10 +270,11 @@ def compile_global(rules, domains, services):
     return unique(merged)
 
 
-def compile_rules(upstream, policy, rules):
+def compile_rules(upstream, policy, mixed_port):
     out = dict(upstream)
     out.update(compile_blocks(upstream, policy))
     out.pop('Hijacking')
+    out['LoopbackGuard'] = loopback_guard(mixed_port)
     out['Lan'] = policy['lan'] + upstream['Lan']
     out['Hijacking_DNS'] = policy['hijacking_dns']
     out['ProxyRevise'] = policy['proxy_revise']
@@ -278,8 +284,9 @@ def compile_rules(upstream, policy, rules):
     out['AI_Domain'] = policy['ai_domains'] + gemini
     out['AI'] = policy['ai_processes'] + extra
     out['Application_CN'] = policy['windows']
+    out['Emby'] = emby_conditions(policy['emby_keywords'])
     out['Media_Domain'], out['Media_Extra'] = compile_media(
-        out.pop('GlobalMedia_Domain'), policy, emby_conditions(rules))
+        out.pop('GlobalMedia_Domain'), policy, out['Emby'])
 
     # The hand-picked platform classification is stable. Unknown new titles stay in Game.
     platforms = policy['platforms']

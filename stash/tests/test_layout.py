@@ -59,15 +59,16 @@ class LayoutTests(unittest.TestCase):
                   'GamePlatform.yaml', 'Global.yaml', 'Service_Delta.yaml'}
         self.assertEqual(local | legacy, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
         self.assertTrue(local.isdisjoint(legacy))
-        self.assertEqual(len(local), 28)
-        self.assertEqual(len(config['rules']), 35)
+        self.assertEqual(len(local), 30)
+        self.assertEqual(len(config['rules']), 33)
         self.assertNotIn('IP-ASN,132203,DIRECT,no-resolve', config['rules'])
         self.assertEqual(built('Lan').count('DOMAIN-KEYWORD,jyq.'), 1)
         port = config['mixed-port']
-        self.assertEqual(config['rules'][:4], [
-            f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT',
-            f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128,no-resolve)),REJECT',
-            'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
+        self.assertEqual(built('LoopbackGuard'), [
+            f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32))',
+            f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128))'])
+        self.assertEqual(config['rules'][:3], ['RULE-SET,LoopbackGuard,REJECT,no-resolve',
+                         'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
         self.assertIn('rule-set:Download_Domain,Download', config['dns']['nameserver-policy'])
 
     def test_openai_domain_scope(self):
@@ -196,14 +197,14 @@ class LayoutTests(unittest.TestCase):
           assert(!output['rule-providers'].Hijacking_DNS);
           assert(!output['rule-providers'].Application_CN);
           const providers = Object.values(output['rule-providers']);
-          assert.equal(providers.length, 27);
+          assert.equal(providers.length, 29);
           assert(providers.every(p => p.type === 'http' && !('payload' in p)));
           const features = downloads[vm.runInContext('STASH_PLUGIN_URL', ctx)];
           const hijacking = downloads[base['rule-providers'].Hijacking_DNS.url];
-          assert.equal(output.rules.length, features.rules.length + 49);
+          assert.equal(output.rules.length, features.rules.length + 47);
           const lan = output.rules.indexOf('RULE-SET,Lan,DIRECT,no-resolve');
           assert(lan > 0);
-          assert.deepEqual(output.rules.slice(lan-2, lan), base.rules.slice(0, 2));
+          assert.equal(output.rules[lan-1], 'RULE-SET,LoopbackGuard,REJECT,no-resolve');
           const cidrs = hijacking.payload.map(ip => (ip.includes(':') ? 'IP-CIDR6,' : 'IP-CIDR,') + ip + ',Verizon');
           assert.deepEqual(output.rules.slice(lan+1, lan+1+cidrs.length), cidrs);
           assert.equal(output.rules[lan+1+cidrs.length], 'RULE-SET,Privacy_Domain,AdBlock');
@@ -234,10 +235,10 @@ class LayoutTests(unittest.TestCase):
           assert.deepEqual(aiRules(output.rules), aiRules(base.rules));
           const media = output.rules.indexOf('RULE-SET,Media_Extra,Media,no-resolve');
           assert(media > output.rules.indexOf('RULE-SET,AI_Domain,OpenAI'));
-          assert.deepEqual(output.rules.slice(media+1, media+4),
-            ['DOMAIN-KEYWORD,emby,Emby', 'DOMAIN-KEYWORD,jellyfin,Emby', 'RULE-SET,Media_Domain,Media']);
+          assert.deepEqual(output.rules.slice(media+1, media+3), ['RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media']);
           assert(output.rules.includes('RULE-SET,Microsoft,Microsoft'));
-          for (const key of ['Media_Extra', 'Media_Domain', 'Microsoft', 'Game_Domain', 'GamePlatform', 'ProxyRevise', 'Global']) {
+          for (const key of ['LoopbackGuard', 'Media_Extra', 'Emby', 'Media_Domain', 'Microsoft',
+                             'Game_Domain', 'GamePlatform', 'ProxyRevise', 'Global']) {
             assert.deepEqual(output['rule-providers'][key], base['rule-providers'][key]);
           }
           assert(!output['rule-providers'].Service_Delta && !output['rule-providers'].GamePlatform_Extra);
