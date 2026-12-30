@@ -1,4 +1,4 @@
-# Steam download CDN supplement; keep store/community traffic in Game.
+# Steam download CDN supplement; store/community traffic uses the Steam group.
 # Sources: blackmatrix7 GameDownload and Game; locally maintained subset.
 # https://github.com/blackmatrix7/ios_rule_script/tree/master/rule/Clash/Game
 payload:

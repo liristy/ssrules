@@ -1,6 +1,6 @@
 # Mihomo
 
-[config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 优先使用 `Verizon`，故障时切换到 `DMIT`，`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
+[config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 在策略组列表中可见，优先使用 `Verizon`，故障时切换到 `DMIT`。`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
 
 仓库自有规则保存在 [rules/](rules/)，统一通过 `dev/mihomo/rules/` 加载。第三方集合保留各自的上游地址。新增本地文件时，在 `rule-providers` 声明来源、格式及行为，并在 `rules` 中引用。
 
@@ -16,6 +16,20 @@ Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUT
 
 Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后走 `Media` 策略组，默认使用 `AUTO`。该集合基于 blackmatrix7，并按 [v2fly 的 TikTok 集合](https://github.com/v2fly/domain-list-community/blob/master/data/tiktok)补充 CDN 与登录静态资源域，保留关键词和进程匹配，使用 `behavior: classical`。具体条目和来源见文件注释，上游许可证保存在 [licenses/](licenses/)。后续维护直接修改该文件。
 
+## 游戏平台和游戏
+
+`Steam` 紧挨着显示在 `Game` 上方。两组可独立选择出口，初始均为 `DIRECT`。例如，可将 `Steam` 切到 `AUTO`，保留 `Game` 直连。
+
+| 策略 | 匹配范围 |
+| --- | --- |
+| `DIRECT` | 先执行直连修正、[Steam 下载 CDN](rules/Steam_Download.yaml)、国内游戏下载和通用下载规则。指定直连的应用、`Direct` 和 `China_Domain` 也优先于两组。 |
+| `Steam` | [平台域名](rules/GamePlatform.yaml)和[关键词](rules/GamePlatform_Extra.yaml)，包括 Steam 商店、社区，以及 Epic、战网、GOG、EA、育碧、Rockstar、Riot、任天堂、PlayStation、Xbox 等平台服务。 |
+| `Game` | [游戏专属域名](rules/Game_Domain.yaml)优先于平台父域。其余游戏域名和 IP 由 blackmatrix7 的 [Game](https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Clash/Game/Game.yaml) 集合匹配，例如 Dota 2、Apex、英雄联盟等。 |
+
+`DirectRevise` 保留原有的 Steam 云存储、`cm.steampowered.com`、`steamserver.net`、Valve 网段和 AS32590 直连。商店或游戏连接命中这些地址时仍会直连。微软通用登录继续走 `Microsoft`，Xbox 平台和 Minecraft 域名分别交给 `Steam` 和 `Game`，均服从前面的直连规则。
+
+本地平台和游戏子集按 blackmatrix7 的 Game 规则整理，更新时手动核对，来源和许可见各文件注释。按域名和 IP 分流，不按启动器进程整体匹配。游戏与商店共用同一主机时，单靠域名无法区分请求用途。
+
 ## 匹配顺序
 
 [主配置](config.yaml) 的 `rules` 从上到下匹配，策略组的显示顺序不影响分流。
@@ -23,11 +37,10 @@ Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后
 1. 自用域名、回环保护、局域网和公网污染地址检测。
 2. 隐私、广告、直连修正和下载规则。
 3. PayPal、AI、TikTok、Emby、媒体和厂商服务。媒体先匹配本地域名及进程，再从上游域名集合中排除共享域名。
-4. 代理修正、桌面应用、国内外综合规则、媒体与服务补充、国内 IP 和兜底。
+4. 代理修正、桌面应用、直连规则和国内域名，随后匹配游戏与平台规则。
+5. 国外域名、国内综合补充、媒体与服务补充、国内 IP 和兜底。
 
-`DirectRevise`、`ProxyRevise`、`BlockRevise` 分别用于直连、代理和拦截修正。`DirectRevise` 位于广告和隐私拦截之后，`ProxyRevise` 位于专属服务之后。
-
-Mihomo 的 Steam 云存储与 GlobalSign 证书检查由 `DirectRevise` 中的五条精确域名规则直连，[Steam 下载 CDN 补充](rules/Steam_Download.yaml)使用 domain 集合，位于综合 `Game` 分流之前。下载集合仅覆盖 CDN，不按 Steam 进程整体分流，也不将商店和社区统一直连。`ProxyRevise` 中的节点地址范围保留到 `179.255.0.0/16`，不记录完整主机地址。
+`DirectRevise`、`ProxyRevise`、`BlockRevise` 分别用于直连、代理和拦截修正。`DirectRevise` 位于广告和隐私拦截之后，其中五条精确域名规则用于 Steam 云存储与 GlobalSign 证书检查。`ProxyRevise` 位于微软服务之后，节点地址范围保留到 `179.255.0.0/16`，不记录完整主机地址。
 
 [Hijacking_DNS](rules/Hijacking_DNS.yaml)只包含公网污染地址信号，放在 `Lan` 后、宽泛国内直连前，并交给 `Verizon`。如需经 DMIT 中转，在节点订阅里配置 `dialer-proxy`。`Lan` 使用 `no-resolve`，污染地址检测仍允许解析。该集合不能识别所有 HTTP 注入或未来新增的污染地址，不能保证所有网站均可访问。
 

@@ -202,6 +202,16 @@ proxy-groups:
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Emby.png
+  - name: Steam
+    type: select
+    proxies:
+      - DIRECT
+      - AUTO
+      - Verizon
+      - DMIT
+      - PROXY
+    icon: >-
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Steam.png
   - name: Game
     type: select
     proxies:
@@ -232,7 +242,7 @@ proxy-groups:
   # Verizon 如需中转，在节点订阅中设置 dialer-proxy: DMIT，避免经 AUTO 回到自身。
   - name: AUTO
     type: fallback
-    hidden: true
+    hidden: false
     proxies:
       - Verizon
       - DMIT
@@ -394,6 +404,30 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Gemini/Gemini.yaml
     path: ./ruleset/Gemini-blackmatrix7.yaml
+  Game_Domain:
+    behavior: domain
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Game_Domain.yaml
+    path: ./ruleset/Game_Domain.yaml
+  GamePlatform:
+    behavior: domain
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/GamePlatform.yaml
+    path: ./ruleset/GamePlatform.yaml
+  GamePlatform_Extra:
+    behavior: classical
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/GamePlatform_Extra.yaml
+    path: ./ruleset/GamePlatform_Extra.yaml
   Game:
     behavior: classical
     interval: 86400
@@ -589,12 +623,17 @@ rules:
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
-  - RULE-SET,Microsoft,Microsoft
-  - RULE-SET,Game,Game
+  # Xbox、Minecraft 等交给后面的直连和游戏规则，微软通用登录仍由 Microsoft 处理。
+  - AND,((RULE-SET,Microsoft),(NOT,((RULE-SET,GamePlatform))),(NOT,((RULE-SET,Game_Domain)))),Microsoft
   - RULE-SET,ProxyRevise,GLOBAL
   - RULE-SET,Application_CN,DIRECT
   - RULE-SET,Direct,DIRECT
   - RULE-SET,China_Domain,DIRECT
+  # 直连修正、下载、指定应用和国内域名优先。游戏专属子域先于平台父域。
+  - RULE-SET,Game_Domain,Game
+  - RULE-SET,GamePlatform,Steam
+  - RULE-SET,GamePlatform_Extra,Steam
+  - RULE-SET,Game,Game
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
   # GlobalMedia 含共享云网段。明确的域名分流优先，即使前序规则已经解析出 IP。

@@ -1,0 +1,27 @@
+# 优先交给 Game 的游戏域名。另补充平台父域下的游戏子域，其他游戏由上游 Game 持续更新。
+# 来源：blackmatrix7 / ios_rule_script，按服务用途选取，保留精确域名和后缀的区别。
+# https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/Game.yaml
+# 上游版本 2026-10-26，更新时手动复核。GPL-2.0 许可见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+payload:
+  # 与 Microsoft 重叠的游戏和工作室域名
+  - '+.callersbane.com'
+  - '+.forzamotorsport.net'
+  - '+.forzaracingchampionship.com'
+  - '+.forzarc.com'
+  - '+.minecraft.net'
+  - '+.minecraftshop.com'
+  - '+.mojang.com'
+  - '+.orithegame.com'
+  - '+.tellmewhygame.com'
+  # 暴雪平台父域下的游戏站点。国内战网下载地址仍由更早的 Game_Download 直连。
+  - '+.wow.battlenet.com.cn'
+  - '+.worldofwarcraft.blizzard.com'
+  - '+.hearthstone.blizzard.com'
+  - '+.overwatch.blizzard.com'
+  - '+.diablo2.blizzard.com'
+  - '+.diablo3.blizzard.com'
+  - '+.diablo4.blizzard.com'
+  - '+.diabloimmortal.blizzard.com'
+  - '+.starcraft2.blizzard.com'
+  - '+.heroesofthestorm.blizzard.com'
+  - '+.warcraft3.blizzard.com'

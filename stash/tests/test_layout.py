@@ -35,6 +35,39 @@ class LayoutTests(unittest.TestCase):
             local.add(name)
         self.assertEqual(local, {p.stem for p in (ROOT / 'mihomo/rules').glob('*.yaml')})
 
+    def test_mihomo_game_routing(self):
+        config = load('mihomo/config.yaml')
+        groups = {group['name']: group for group in config['proxy-groups']}
+        self.assertEqual(list(groups).index('Steam') + 1, list(groups).index('Game'))
+        for name, icon in [('Steam', 'Steam.png'), ('Game', 'GAME.png')]:
+            self.assertEqual(groups[name]['type'], 'select')
+            self.assertEqual(groups[name]['proxies'][0], 'DIRECT')
+            self.assertTrue(groups[name]['icon'].endswith('/' + icon))
+
+        rules = config['rules']
+        games = ['RULE-SET,Game_Domain,Game', 'RULE-SET,GamePlatform,Steam',
+                 'RULE-SET,GamePlatform_Extra,Steam', 'RULE-SET,Game,Game']
+        positions = [rules.index(rule) for rule in games]
+        self.assertEqual(positions, sorted(positions))
+        for direct in ['DirectRevise', 'Steam_Download', 'Game_Download', 'Download',
+                       'Application_CN', 'Direct', 'China_Domain']:
+            self.assertLess(rules.index(f'RULE-SET,{direct},DIRECT'), positions[0])
+        self.assertLess(positions[-1], rules.index('RULE-SET,Global_Domain,GLOBAL'))
+
+        microsoft = next(rule for rule in rules if rule.endswith(',Microsoft'))
+        for provider in ('GamePlatform', 'Game_Domain'):
+            self.assertIn(f'(NOT,((RULE-SET,{provider})))', microsoft)
+            self.assertEqual(config['rule-providers'][provider]['behavior'], 'domain')
+
+        direct = load('mihomo/rules/DirectRevise.yaml')['payload']
+        self.assertIn('IP-ASN,32590', direct)
+        self.assertIn('DOMAIN-SUFFIX,cm.steampowered.com', direct)
+        platform = load('mihomo/rules/GamePlatform.yaml')['payload']
+        titles = load('mihomo/rules/Game_Domain.yaml')['payload']
+        self.assertTrue({'+.steampowered.com', '+.steamcommunity.com', '+.xbox.com'} <= set(platform))
+        self.assertIn('+.minecraft.net', titles)
+        self.assertTrue(set(platform).isdisjoint(titles))
+
     def test_substore_from_real_base(self):
         # Service and rule URLs resolve locally. Any unexpected download fails.
         config = load('mihomo/config.yaml')
@@ -63,6 +96,16 @@ class LayoutTests(unittest.TestCase):
           assert.equal(output.rules.at(-3), 'PROTOCOL,QUIC,REJECT,no-track');
           assert(!output['rule-providers'].Hijacking_DNS);
           assert(!output['rule-providers'].Application_CN);
+          const names = output['proxy-groups'].map(group => group.name);
+          const auto = output['proxy-groups'].find(group => group.name === 'AUTO');
+          assert.equal(auto.hidden, false);
+          assert.equal(auto.type, 'fallback');
+          assert.deepEqual(auto.proxies, ['Verizon', 'DMIT']);
+          assert(names.includes('Steam') && names.indexOf('Steam') + 1 === names.indexOf('Game'));
+          const gameRules = rules => rules.filter(rule => /,(Steam|Game)$/.test(rule));
+          assert.deepEqual(gameRules(output.rules), gameRules(base.rules));
+          const download = output.rules.indexOf('RULE-SET,Steam_Download,DIRECT');
+          assert(download >= 0 && download < output.rules.indexOf('RULE-SET,GamePlatform,Steam'));
           assert(output.http.mitm.includes('weatherkit.apple.com'));
           await ctx.operator(input);
           assert.equal(first === input.$content, true, 'second pass changed the output');
