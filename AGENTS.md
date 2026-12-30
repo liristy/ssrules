@@ -38,8 +38,8 @@
 | 前置检查 | 回环保护先于局域网放行，`LoopbackGuard` 的端口与 `mixed-port` 一致。只有本机代理端口回环应被拒绝。随后 `Lan` 直连（含 `jyq.`），`Hijacking_DNS` 检查公网污染地址并走 `Verizon`，允许解析 |
 | 广告与下载 | 隐私和广告优先于下载、AI、TikTok。保留 `snssdk.com` 直连，不为 `mssdk.tiktokw.us` 加 Media 例外。国内域名和优先直连下载的 DNS 引用随规则集一起维护 |
 | AI 与厂商 | 保留 OpenAI 原有第三方依赖，不恢复 AS20473 或旧 IP 段，不放宽共享父域。AI 在媒体、Google 和 Microsoft 之前。保留 `find-process-mode: strict`，不按通用 `node` 或 `node.exe` 分流 |
-| 媒体 | TikTok 先于 Emby。保留共享 CDN 中的专用媒体主机。在 `gvt1.com` 下仅排除更新主机 `edgedl.me.gvt1.com`。`Media_Client` 和后置的 `GlobalMedia` 分别保留原位置及 `no-resolve` |
-| 游戏 | 下载优先直连。Microsoft 排除 `GamePlatform` 和 `Game_Domain`。专用游戏子域先于平台父域，平台走 `Steam`，其余游戏走 `Game`。保留两组独立选择出口的能力 |
+| 媒体 | `Media_Extra → Emby → Media_Domain`。只有 TikTok 匹配优先于 Emby，其他媒体条件遇到 Emby 关键词时继续向下匹配。保留共享 CDN 中的专用媒体主机。`Media_Extra` 和后置的 `GlobalMedia` 均保留 `no-resolve` |
+| 游戏 | 下载优先直连。构建 Microsoft 时排除 `GamePlatform` 和 `Game_Domain`，同时检查域名、关键词和进程。专用游戏子域先于平台父域，平台走 `Steam`，其余游戏走 `Game`。保留两组独立选择出口的能力 |
 | 代理与兜底 | 优先代理修正先于国内直连，后置 `Service_Delta` 保留 `no-resolve`。ASN 132203 直连在 `ChinaIP` 前，保留 `GEOIP,CN` 和末尾 `MATCH,FINAL` |
 | 策略组 | `AUTO` 优先 Verizon，故障时切换 DMIT。DMIT 筛选为空时用 REJECT，避免意外直连。保留已有手动成员。FINAL 默认 DIRECT |
 
@@ -49,8 +49,8 @@
 
 | 客户端 | 远程分流文件 | 主规则 |
 | --- | --- | --- |
-| Mihomo | 27 份 dev 成品和 1 份 ChinaIP | 37 条 |
-| Stash | 移除 Application_CN 后为 26 份 dev 成品和 1 份 ChinaIP | 基础分流转换后 51 条，另加实际功能覆写 |
+| Mihomo | 26 份 dev 成品和 1 份 ChinaIP | 36 条 |
+| Stash | 移除 Application_CN 后为 25 份 dev 成品和 1 份 ChinaIP | 基础分流转换后 50 条，另加实际功能覆写 |
 
 ### 输入与输出
 
@@ -63,7 +63,8 @@
 | 自用域名 | `lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游 Lan 去重合并成 `Lan.yaml`，保留 `classical` 和末尾的点。顺序为 `LoopbackGuard → Lan → Hijacking_DNS`，Lan 走 `DIRECT,no-resolve`。`jyq.openai.com` 应直连，`jyq-hub.openai.com` 应走 OpenAI |
 | 直连与下载 | `download` 和上游 GameDownloadCN、Download 按类型拆成 `Download_Domain` 和 `Download`，DNS 同步引用 `rule-set:Download_Domain,Download` |
 | AI | `ai_domains`、`ai_processes` 与上游 Gemini 按类型合成 `AI_Domain` 和 `AI`，都走 OpenAI |
-| 媒体与游戏 | 先排除上游共享父域，再合入精选媒体主机。游戏和平台采用同一上游版本，保留专用子域和 Microsoft 排除条件。核对旧缓存后再裁剪重复项 |
+| 媒体 | 先排除上游共享父域，再合入精选主机。`media_exclude_exact` 只从媒体域名中扣除精确主机。`edgedl.me.gvt1.com` 不命中媒体域名，其子域及其他 `gvt1.com` 仍可命中。构建器将剩余父域条件、`tiktok` 和 `media_clients` 合成 `Media_Extra`，从内置 Emby 读取优先级条件 |
+| 游戏 | 游戏和平台采用同一上游版本。Microsoft 从 `platforms` 和内置 `Game_Domain` 获取排除项，不能仅按文本删除重复域名。核对 `microsoft.xbox.com`、`onedrive.minecraft.net` 和 OneDrive 进程。保留游戏平台关键词组原有优先级 |
 | 国内 IP | 主配置在 ChinaIP 前保留 `IP-ASN,132203,DIRECT,no-resolve` |
 
 ### 广告和隐私排除
@@ -81,6 +82,8 @@
 - 正例覆盖五项本身、`api.segment.io`、`api.events.statsigapi.net` 和多级子域。反例覆盖 `api.statsigapi.net`、`api.browser-intake-datadoghq.com` 和 `o209266.ingest.us.sentry.io`，这些主机仍应走 AdBlock。
 
 ### 验证和发布
+
+新版配置使用 `Media_Domain.v2.yaml`、`Media_Extra.yaml` 和 `Microsoft.v2.yaml`。在旧订阅过渡期，保留 `rules/build/` 下 `TikTok.yaml`、`Media_Client.yaml`、`Media_Domain.yaml` 和 `Microsoft.yaml` 四个旧文件。它们由 `routing.py` 的 `LEGACY` 标记，构建时不得覆写。改动内置 Emby 或 Game_Domain 后需一起重建关联集合，并检查旧缓存与新规则的兼容性。
 
 1. 自动更新仅覆盖基础分流，不刷新或发布 Stash 插件。启用每日调度前，需把工作流部署到默认分支 `main`，显式检出并只更新 `dev`。支持手动触发和构建输入变更触发，避免生成文件重复触发自身。
 2. 在隔离目录构建，使用同一批上游快照比较迁移前后的命中。检查空文件、无效类型、异常增删、未引用集合、DNS 和 Sub-Store 转换。用正反例确认只有预期流量改变出口。下载失败、冲突无法安全处理或验证失败时保留上一版，不发布部分结果。

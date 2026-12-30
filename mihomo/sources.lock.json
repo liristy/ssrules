@@ -162,17 +162,17 @@
       "count": 143,
       "sha256": "a525776ba739bda920d687c318bd4d0cc8b1295ee0d59b33d60dbd6aaefbc1e7"
     },
-    "Media_Client.yaml": {
-      "count": 24,
-      "sha256": "c4110a38522c50d45256238e0546244141b27bf52d1126cdd71d117ff040e8ee"
+    "Media_Domain.v2.yaml": {
+      "count": 1369,
+      "sha256": "dada8058e8bfeed4e17dc55d155572b0cd53d60051755350ac3cb9638c465951"
     },
-    "Media_Domain.yaml": {
-      "count": 1370,
-      "sha256": "df78513b84192bad4ce79b41eff0157ef350fd2d1bc7b7493e04dc5930873ff0"
+    "Media_Extra.yaml": {
+      "count": 37,
+      "sha256": "1fbf18b75208401224d8b0e625510ec85df1bc61402c46d4a04f2dba0b167ed4"
     },
-    "Microsoft.yaml": {
-      "count": 670,
-      "sha256": "7b921474b9cc1c801f7fa301776abf7b875f77290799f8ad9a7a5bcd7b1814ba"
+    "Microsoft.v2.yaml": {
+      "count": 629,
+      "sha256": "f6c53feb8f39ff409899d04b398d2d8cae19bdf0942ca008c6ca253e3ff3ec43"
     },
     "PayPal.yaml": {
       "count": 247,
@@ -189,10 +189,6 @@
     "Service_Delta.yaml": {
       "count": 224,
       "sha256": "3bfcc768e7ccf95b1ff33aab115621ab93df882a65eb0368e1a19ee78ba5252e"
-    },
-    "TikTok.yaml": {
-      "count": 35,
-      "sha256": "d0aa7c1cf6aa8d9bee73598d50464768c085fc82544c05e5d902bcffac6cd69f"
     }
   },
   "revisions": {

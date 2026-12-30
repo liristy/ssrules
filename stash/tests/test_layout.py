@@ -16,8 +16,14 @@ def load(path):
     return yaml.load((ROOT / path).read_bytes(), Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
 
 
+def rule_file(name):
+    if name == 'AdBlock':
+        return 'AdBlock.txt'
+    return name + ('.v2.yaml' if name in ('Media_Domain', 'Microsoft') else '.yaml')
+
+
 def built(name):
-    return load(f'mihomo/rules/build/{name}.yaml')['payload']
+    return load('mihomo/rules/build/' + rule_file(name))['payload']
 
 
 class LayoutTests(unittest.TestCase):
@@ -42,7 +48,7 @@ class LayoutTests(unittest.TestCase):
             if not url.startswith(RAW):
                 external.add(name)
                 continue
-            file = name + ('.txt' if name == 'AdBlock' else '.yaml')
+            file = rule_file(name)
             path = 'mihomo/rules/build/' + file
             self.assertEqual(url, DEV + path)
             self.assertEqual(provider['path'], './ruleset/build/' + file)
@@ -53,9 +59,11 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(external, {'ChinaIP'})
         self.assertEqual(inline, {'LoopbackGuard', 'Emby', 'Hijacking_DNS', 'ProxyRevise',
                                   'Game_Domain', 'GamePlatform_Extra'})
-        self.assertEqual(local, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
-        self.assertEqual(len(local), 27)
-        self.assertEqual(len(config['rules']), 37)
+        legacy = {'Microsoft.yaml', 'Media_Domain.yaml', 'Media_Client.yaml', 'TikTok.yaml'}
+        self.assertEqual(local | legacy, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
+        self.assertTrue(local.isdisjoint(legacy))
+        self.assertEqual(len(local), 26)
+        self.assertEqual(len(config['rules']), 36)
         self.assertEqual(built('Lan').count('DOMAIN-KEYWORD,jyq.'), 1)
         self.assertEqual(config['rules'][:3], ['RULE-SET,LoopbackGuard,REJECT,no-resolve',
                          'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
@@ -105,7 +113,7 @@ class LayoutTests(unittest.TestCase):
         for provider in ('Privacy_Domain', 'Privacy', 'AdBlock', 'Block'):
             ad = rules.index(f'RULE-SET,{provider},AdBlock')
             self.assertLess(ad, rules.index('RULE-SET,Download_Domain,DIRECT'))
-            self.assertLess(ad, rules.index('RULE-SET,TikTok,Media'))
+            self.assertLess(ad, rules.index('RULE-SET,Media_Extra,Media,no-resolve'))
         self.assertFalse(any('mssdk.tiktokw.us' in row for row in rules))
         direct = built('Download_Domain')
         self.assertEqual(len(direct), len(set(direct)))
@@ -137,9 +145,8 @@ class LayoutTests(unittest.TestCase):
             self.assertLess(rules.index(f'RULE-SET,{direct},DIRECT'), positions[0])
         self.assertLess(positions[-1], rules.index('RULE-SET,Global_Domain,GLOBAL'))
 
-        microsoft = next(rule for rule in rules if rule.endswith(',Microsoft'))
+        self.assertLess(rules.index('RULE-SET,Microsoft,Microsoft'), rules.index('RULE-SET,ProxyRevise,GLOBAL'))
         for provider in ('GamePlatform', 'Game_Domain'):
-            self.assertIn(f'(NOT,((RULE-SET,{provider})))', microsoft)
             self.assertEqual(config['rule-providers'][provider]['behavior'], 'domain')
 
         self.assertIn('IP-ASN,32590', built('Download'))
@@ -181,10 +188,10 @@ class LayoutTests(unittest.TestCase):
           assert(!output['rule-providers'].Hijacking_DNS);
           assert(!output['rule-providers'].Application_CN);
           const providers = Object.values(output['rule-providers']);
-          assert.equal(providers.filter(p => p.type === 'http').length, 27);
+          assert.equal(providers.filter(p => p.type === 'http').length, 26);
           assert.equal(providers.filter(p => p.type === 'inline').length, 5);
           const [features] = Object.values(downloads);
-          assert.equal(output.rules.length, features.rules.length + 51);
+          assert.equal(output.rules.length, features.rules.length + 50);
           const lan = output.rules.indexOf('RULE-SET,Lan,DIRECT,no-resolve');
           assert(lan > 0);
           assert.equal(output.rules[lan-1], 'RULE-SET,LoopbackGuard,REJECT,no-resolve');
@@ -213,7 +220,14 @@ class LayoutTests(unittest.TestCase):
           assert.deepEqual(gameRules(output.rules), gameRules(base.rules));
           const aiRules = rules => rules.filter(rule => rule.endsWith(',OpenAI'));
           assert.deepEqual(aiRules(output.rules), aiRules(base.rules));
-          assert(output.rules.indexOf('RULE-SET,AI_Domain,OpenAI') < output.rules.indexOf('RULE-SET,TikTok,Media'));
+          const media = output.rules.indexOf('RULE-SET,Media_Extra,Media,no-resolve');
+          assert(media > output.rules.indexOf('RULE-SET,AI_Domain,OpenAI'));
+          assert.deepEqual(output.rules.slice(media+1, media+3), ['RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media']);
+          assert(output.rules.includes('RULE-SET,Microsoft,Microsoft'));
+          for (const key of ['Media_Extra', 'Media_Domain', 'Microsoft']) {
+            assert.deepEqual(output['rule-providers'][key], base['rule-providers'][key]);
+          }
+          assert(!output['rule-providers'].TikTok && !output['rule-providers'].Media_Client);
           const download = output.rules.indexOf('RULE-SET,Download_Domain,DIRECT');
           assert(download >= 0 && download < output.rules.indexOf('RULE-SET,GamePlatform,Steam'));
           assert(output.http.mitm.includes('weatherkit.apple.com'));

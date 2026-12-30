@@ -10,9 +10,9 @@ from unittest.mock import patch
 import yaml
 
 import build
-from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, domain_hits, load,
-                     parse_rules, split_rules, subtract_blocks)
-from validate import match_remainder
+from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, compile_media, compile_microsoft,
+                     domain_hits, filename, load, parse_rules, split_rules, subtract_domains)
+from validate import match_condition
 
 
 class RuleTests(unittest.TestCase):
@@ -47,13 +47,13 @@ class RuleTests(unittest.TestCase):
         source = ['+.statsigapi.net', '+.segment.io', 'api.segment.io', '+.a.b.featuregates.org',
                   'o33249.ingest.sentry.io', 'x.o33249.ingest.sentry.io', '+.browser-intake-datadoghq.com',
                   '+.notsegment.io', '+.segment.io.example']
-        kept = subtract_blocks(source, blocked, residual)
+        kept = subtract_domains(source, blocked, residual)
         self.assertEqual(kept, ['x.o33249.ingest.sentry.io', '+.notsegment.io', '+.segment.io.example'])
         self.assertEqual(len(residual), 2)
         for host in ('events.statsigapi.net', 'foo.events.statsigapi.net', 'browser-intake-datadoghq.com'):
-            self.assertFalse(any(match_remainder(r, host) for r in residual))
+            self.assertFalse(any(match_condition(r, host) for r in residual))
         for host in ('statsigapi.net', 'prod.statsigapi.net', 'a.b.browser-intake-datadoghq.com'):
-            self.assertTrue(any(match_remainder(r, host) for r in residual))
+            self.assertTrue(any(match_condition(r, host) for r in residual))
 
     def test_new_overlaps_in_both_sources_and_keyword_conflict(self):
         policy = load(ROOT / 'policy.yaml')
@@ -76,10 +76,71 @@ class RuleTests(unittest.TestCase):
             rules = [x for x in out[name] if 'DOMAIN-KEYWORD,analytics.' in x]
             self.assertEqual(len(rules), 1)
             for root in policy['block_exclusions']['suffix']:
-                self.assertFalse(match_remainder(rules[0], 'a.analytics.' + root))
+                self.assertFalse(match_condition(rules[0], 'a.analytics.' + root))
             for host in ('analytics.example', 'analytics.notsegment.io', 'analytics.segment.io.example',
                          'analytics.browser-intake-datadoghq.com', 'analytics.statsigapi.net'):
-                self.assertTrue(match_remainder(rules[0], host))
+                self.assertTrue(match_condition(rules[0], host))
+
+    def test_media_priority_and_no_resolve(self):
+        policy = load(ROOT / 'policy.yaml')
+        cfg = load(ROOT / 'config.yaml')
+        emby = cfg['rule-providers']['Emby']['payload']
+        extra = load(DIST / filename('Media_Extra'))['payload']
+        domains = set(load(DIST / filename('Media_Domain'))['payload'])
+        self.assertIn('RULE-SET,Media_Extra,Media,no-resolve', cfg['rules'])
+        self.assertNotIn('TikTok', cfg['rule-providers'])
+        self.assertTrue(set(policy['tiktok']) <= set(extra))
+        self.assertFalse(domain_hits(domains, 'edgedl.me.gvt1.com'))
+        for host, process, ip, expected in [
+            ('emby.tiktok.com', '', None, True),
+            ('emby.example', 'com.zhiliaoapp.musically', None, True),
+            ('emby.netflix.com', 'com.netflix.mediaclient', None, False),
+            ('jellyfin.gvt1.com', '', '103.53.48.1', False),
+            ('edgedl.me.gvt1.com', '', None, False),
+            ('edgedl.me.gvt1.com', 'TV', None, True),
+            ('edgedl.me.gvt1.com', '', '103.53.48.1', True),
+            ('sub.edgedl.me.gvt1.com', '', None, True),
+            ('x.example', '', '2402:2a80::1', True),
+            ('x.example', '', '192.0.2.1', False),
+        ]:
+            with self.subTest(host=host, process=process, ip=ip):
+                self.assertEqual(any(match_condition(x, host, process, ip) for x in extra), expected)
+        # Apply the exclusion even if an upstream entry or a local override adds it back.
+        policy['media_domains'] += ['edgedl.me.gvt1.com', '+.me.gvt1.com']
+        domains, extra = compile_media(['+.gvt1.com'], policy, emby)
+        self.assertFalse(domain_hits(domains, 'edgedl.me.gvt1.com'))
+        self.assertFalse(any(match_condition(x, 'edgedl.me.gvt1.com') for x in extra))
+
+    def test_microsoft_game_exclusions(self):
+        cfg = load(ROOT / 'config.yaml')
+        games = load(DIST / 'GamePlatform.yaml')['payload'] + cfg['rule-providers']['Game_Domain']['payload']
+        domains, rest = split_rules(load(DIST / filename('Microsoft'))['payload'])
+        self.assertTrue(rest)
+        for entry in games:
+            host = entry.removeprefix('+.')
+            for probe in ([host, 'microsoft.' + host] if entry.startswith('+.') else [host]):
+                self.assertFalse(domain_hits(domains, probe), probe)
+                self.assertFalse(any(match_condition(x, probe, 'OneDrive') for x in rest), probe)
+        self.assertTrue(any(match_condition(x, 'ordinary.example', 'OneDriveUpdater') for x in rest))
+        self.assertTrue(any(match_condition(x, 'skydrive.example') for x in rest))
+
+    def test_microsoft_wider_parents_and_exact_game_hosts(self):
+        source = ['DOMAIN-SUFFIX,example.org', 'DOMAIN,game.example.org',
+                  'DOMAIN-KEYWORD,keyword', 'PROCESS-NAME,Client']
+        rows = compile_microsoft(source, ['+.game.example.org', 'platform.example.org'])
+        for host in ('game.example.org', 'keyword.game.example.org', 'platform.example.org'):
+            self.assertFalse(any(match_condition(x, host, 'Client') for x in rows))
+        for host in ('example.org', 'notgame.example.org', 'a.platform.example.org', 'keyword.example'):
+            self.assertTrue(any(match_condition(x, host) for x in rows))
+        with self.assertRaisesRegex(ValueError, 'Microsoft'):
+            compile_microsoft(['IP-CIDR,192.0.2.0/24'], ['+.game.example.org'])
+
+    def test_reject_malformed_nested_rules(self):
+        for rule in ('AND,((DOMAIN,x),(RULE-SET,Game))', 'NOT,((DOMAIN,x),(DOMAIN,y))',
+                     'AND,((DOMAIN,x),(OR,((DOMAIN,x))))', 'AND,((DOMAIN,x)(DOMAIN,y))',
+                     'AND,((DOMAIN,x),(NOT,((DOMAIN,y)))'):
+            with self.subTest(rule=rule), self.assertRaises(ValueError):
+                parse_rules(build.encode('Sample', [rule])[1], 'Sample', 'classical')
 
     def test_pinned_sources_and_classification(self):
         sources = load(ROOT / 'sources.yaml')
@@ -96,7 +157,7 @@ class RuleTests(unittest.TestCase):
             items = cfg['rule-providers'][key]['payload']
             self.assertTrue(game.isdisjoint({as_rule(x) for x in items} if key == 'Game_Domain' else items))
         self.assertTrue(game.isdisjoint(as_rule(x) for x in policy['platforms']))
-        self.assertTrue(set(policy['media_domains']) <= set(load(DIST / 'Media_Domain.yaml')['payload']))
+        self.assertTrue(set(policy['media_domains']) <= set(load(DIST / filename('Media_Domain'))['payload']))
         self.assertTrue(set(policy['ai_domains']) <= set(load(DIST / 'AI_Domain.yaml')['payload']))
         self.assertTrue(set(policy['ai_processes']) <= set(load(DIST / 'AI.yaml')['payload']))
 

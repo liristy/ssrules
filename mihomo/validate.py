@@ -2,27 +2,30 @@
 import json
 import re
 from hashlib import sha256
+from ipaddress import ip_address, ip_network
 
-from routing import (BASE_URL, DIST, LOCK, ROOT, domain_hits, load, parse_rules, require,
-                     split_rules, within)
+from routing import (BASE_URL, DIST, LEGACY, LOCK, ROOT, domain_hits, filename, load,
+                     operands, parse_rules, require, split_rules, within)
 
 
-def match_domain(rule, host):
+def match_condition(rule, host, process='', ip=None):
+    """Evaluate the generated media, Microsoft and blocking conditions on a sample."""
     kind, value = rule.split(',', 1)
+    if kind in ('AND', 'OR', 'NOT'):
+        checks = (match_condition(x, host, process, ip) for x in operands(value))
+        if kind == 'NOT':
+            return not next(checks)
+        return all(checks) if kind == 'AND' else any(checks)
+    if kind == 'PROCESS-NAME':
+        return process.lower() == value.lower()
+    if kind in ('IP-CIDR', 'IP-CIDR6'):
+        return bool(ip) and ip_address(ip) in ip_network(value)
     value = value.lower()
     if kind == 'DOMAIN':
         return host == value
     if kind == 'DOMAIN-KEYWORD':
         return value in host
-    return within(host, value)
-
-
-def match_remainder(rule, host):
-    # Only evaluate the generated positive domain condition followed by NOTs.
-    if not rule.startswith(('AND,((DOMAIN-SUFFIX,', 'AND,((DOMAIN-KEYWORD,')):
-        return False
-    parent, *excluded = re.findall(r'\((DOMAIN(?:-SUFFIX|-KEYWORD)?,[\w.-]+)\)', rule)
-    return match_domain(parent, host) and not any(match_domain(x, host) for x in excluded)
+    return kind == 'DOMAIN-SUFFIX' and within(host, value)
 
 
 def check_routes(config, rows):
@@ -35,12 +38,11 @@ def check_routes(config, rows):
         elif providers[key]['behavior'] == 'classical':
             domains, rest = split_rules(values)
             names[key] = set(s.lower() for s in domains)
-            special[key] = [s for s in rest if s.startswith(('DOMAIN-KEYWORD,', 'AND,((DOMAIN-'))]
+            special[key] = [s for s in rest if s.startswith(('DOMAIN-KEYWORD,', 'AND,', 'OR,'))]
 
     def matches(k, host):
         return domain_hits(names.get(k, ()), host) or any(
-            match_remainder(s, host) if s.startswith('AND,') else match_domain(s, host)
-            for s in special.get(k, ()))
+            match_condition(s, host) for s in special.get(k, ()))
 
     def resolve(host):
         for rule in config['rules']:
@@ -49,12 +51,6 @@ def check_routes(config, rows):
                 return parts[-1]
             if parts[0] == 'RULE-SET' and matches(parts[1], host):
                 return parts[-1]
-            if parts[0] == 'AND':
-                primary, *excluded = re.findall(r'RULE-SET,([^,)]+)', rule)
-                if not matches(primary, host) or any(matches(k, host) for k in excluded):
-                    continue
-                if host not in re.findall(r'\(DOMAIN,([^)]+)\)', rule):
-                    return parts[-1]
 
     examples = {
         'DIRECT': ['jyq.openai.com', 'www.jyq.example', 'snssdk.com', 'steamcontent.com',
@@ -69,9 +65,14 @@ def check_routes(config, rows):
         'AdBlock': ['statsigapi.net', 'api.statsigapi.net', 'events2.statsigapi.net',
                     'api.browser-intake-datadoghq.com', 'o209266.ingest.us.sentry.io',
                     'mssdk.tiktokw.us', 'analytics.example', 'adobe.example'],
-        'Media': ['other.gvt1.com', 'www.tiktok.com', 'hsprepack.akamaized.net'],
-        'Steam': ['store.steampowered.com', 'www.xbox.com'],
-        'Game': ['www.dota2.com', 'worldofwarcraft.blizzard.com', 'minecraft.net'],
+        'Media': ['other.gvt1.com', 'www.tiktok.com', 'hsprepack.akamaized.net', 'gvt1.com',
+                  'sub.edgedl.me.gvt1.com', 'emby.tiktok.com', 'jellyfin.capcut.com',
+                  'lf16-effectcdn.byteeffecttos-g.com', 'tiktok-test.example'],
+        'Emby': ['emby.gvt1.com', 'jellyfin.netflix.com', 'emby.example'],
+        'Microsoft': ['www.microsoft.com', 'onedrive.example', 'minecraft.net.microsoft.com'],
+        'Steam': ['store.steampowered.com', 'www.xbox.com', 'microsoft.xbox.com'],
+        'Game': ['www.dota2.com', 'worldofwarcraft.blizzard.com', 'minecraft.net',
+                 'onedrive.minecraft.net'],
         'GLOBAL': ['edgedl.me.gvt1.com', 'sample.cloudfront.net'],
         'Google': ['www.google.com'], 'Apple': ['www.icloud.com'],
     }
@@ -91,6 +92,12 @@ def check_outputs(directory=DIST, lock=None):
     rules, providers = config['rules'], config['rule-providers']
     refs = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(rules)))
     require(refs == set(providers), f'Provider reference mismatch: {refs ^ set(providers)}')
+    start = rules.index('RULE-SET,AI_Domain,OpenAI') + 1
+    require(rules[start:start+7] == [
+        'RULE-SET,Media_Extra,Media,no-resolve', 'RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media',
+        'RULE-SET,Google,Google', 'RULE-SET,Apple_Domain,Apple', 'RULE-SET,Apple,Apple',
+        'RULE-SET,Microsoft,Microsoft'], 'Media or vendor precedence changed')
+    require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules), 'Review main rule logic')
     require(rules[:3] == ['RULE-SET,LoopbackGuard,REJECT,no-resolve', 'RULE-SET,Lan,DIRECT,no-resolve',
                           'RULE-SET,Hijacking_DNS,Verizon'], 'Check loopback and LAN precedence')
     require(rules[-4:] == ['IP-ASN,132203,DIRECT,no-resolve', 'RULE-SET,ChinaIP,DIRECT',
@@ -113,23 +120,26 @@ def check_outputs(directory=DIST, lock=None):
                     'Unexpected ChinaIP source')
             continue
         else:
-            fmt, ext = ('text', '.txt') if name == 'AdBlock' else ('yaml', '.yaml')
-            filename = name + ext
+            fmt = 'text' if name == 'AdBlock' else 'yaml'
+            file = filename(name)
             require(provider['type'] == 'http' and provider['format'] == fmt and
-                    provider['url'] == BASE_URL + filename and
-                    provider['path'] == './ruleset/build/' + filename, f'{name}: bad location or format')
+                    provider['url'] == BASE_URL + file and
+                    provider['path'] == './ruleset/build/' + file, f'{name}: bad location or format')
             require(provider['path'] not in paths, f'Duplicate cache path: {name}')
             paths.add(provider['path'])
-            files.add(filename)
-            payload = (directory / filename).read_bytes()
-            record = lock['outputs'][filename]
-            require(sha256(payload).hexdigest() == record['sha256'], f'{filename}: content mismatch')
+            files.add(file)
+            payload = (directory / file).read_bytes()
+            record = lock['outputs'][file]
+            require(sha256(payload).hexdigest() == record['sha256'], f'{file}: content mismatch')
         values = parse_rules(payload, name, behavior, name == 'AdBlock')
         require(len(values) == len(set(values)), f'{name}: duplicate rows')
         if provider['type'] == 'http':
             require(record['count'] == len(values), f'{name}: size mismatch')
         content[name] = values
     actual = {p.name for p in directory.iterdir() if not (directory != DIST and p.name == LOCK.name)}
+    if directory == DIST:
+        require(LEGACY <= actual, 'Missing previous subscription files')
+        actual -= LEGACY
     require(files == actual == set(lock['outputs']), 'Check missing or obsolete artifacts')
     require('DOMAIN-KEYWORD,jyq.' in content['Lan'], 'Missing personal LAN keyword')
     require(all(f"(DST-PORT,{config['mixed-port']})" in x for x in content['LoopbackGuard']),

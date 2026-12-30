@@ -353,13 +353,13 @@ rule-providers:
     interval: 86400
     url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/AI_Domain.yaml
     path: ./ruleset/build/AI_Domain.yaml
-  TikTok:
+  Media_Extra:
     behavior: classical
     type: http
     format: yaml
     interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/TikTok.yaml
-    path: ./ruleset/build/TikTok.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Extra.yaml
+    path: ./ruleset/build/Media_Extra.yaml
   Emby:
     behavior: classical
     type: inline
@@ -371,15 +371,8 @@ rule-providers:
     type: http
     format: yaml
     interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Domain.yaml
-    path: ./ruleset/build/Media_Domain.yaml
-  Media_Client:
-    behavior: classical
-    type: http
-    format: yaml
-    interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Client.yaml
-    path: ./ruleset/build/Media_Client.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Domain.v2.yaml
+    path: ./ruleset/build/Media_Domain.v2.yaml
   Google:
     behavior: classical
     type: http
@@ -406,8 +399,8 @@ rule-providers:
     type: http
     format: yaml
     interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Microsoft.yaml
-    path: ./ruleset/build/Microsoft.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Microsoft.v2.yaml
+    path: ./ruleset/build/Microsoft.v2.yaml
   GamePlatform:
     behavior: domain
     type: http
@@ -544,14 +537,13 @@ rules:
   - RULE-SET,PayPal,PayPal
   - RULE-SET,AI,OpenAI
   - RULE-SET,AI_Domain,OpenAI
-  - RULE-SET,TikTok,Media
+  - RULE-SET,Media_Extra,Media,no-resolve
   - RULE-SET,Emby,Emby
-  - AND,((RULE-SET,Media_Domain),(NOT,((DOMAIN,edgedl.me.gvt1.com)))),Media
-  - RULE-SET,Media_Client,Media,no-resolve
+  - RULE-SET,Media_Domain,Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
-  - AND,((RULE-SET,Microsoft),(NOT,((RULE-SET,GamePlatform))),(NOT,((RULE-SET,Game_Domain)))),Microsoft
+  - RULE-SET,Microsoft,Microsoft
   - RULE-SET,ProxyRevise,GLOBAL
   - RULE-SET,Application_CN,DIRECT
   - RULE-SET,Direct,DIRECT

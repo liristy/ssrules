@@ -9,8 +9,16 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / 'rules' / 'build'
 LOCK = ROOT / 'sources.lock.json'
 BASE_URL = 'https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/'
+# Keep the previous subscription URLs intact until old configurations are retired.
+LEGACY = {'TikTok.yaml', 'Media_Domain.yaml', 'Media_Client.yaml', 'Microsoft.yaml'}
 DOMAIN = re.compile(r'[\w-]+(?:\.[\w-]+)*', re.ASCII)
 LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+
+
+def filename(name):
+    if name == 'AdBlock':
+        return 'AdBlock.txt'
+    return name + ('.v2.yaml' if name in ('Media_Domain', 'Microsoft') else '.yaml')
 
 
 def load(file):
@@ -48,7 +56,27 @@ def parse_rules(data, name, behavior, text=False):
     return rows
 
 
-def check_rule(row):
+def operands(value):
+    """Split ((rule),(rule),...) without splitting nested AND, OR or NOT operands."""
+    require(value.startswith('((') and value.endswith('))'), 'Expected grouped operands')
+    result, depth, start = [], 0, 1
+    for i in range(1, len(value) - 1):
+        if value[i] == '(':
+            depth += 1
+        elif value[i] == ')':
+            depth -= 1
+            require(depth >= 0, 'Unbalanced condition')
+        elif depth == 0:
+            require(value[i] == ',' and value[i+1] == '(', 'Missing operand separator')
+            start = i + 1
+        if depth == 0 and value[i] == ')':
+            require(value[i+1] in ',)', 'Unexpected text after operand')
+            result.append(value[start+1:i])
+    require(depth == 0 and result, 'Unbalanced condition')
+    return result
+
+
+def check_rule(row, depth=0):
     kind, sep, value = row.partition(',')
     require(sep and value, f'Incomplete rule: {row}')
     if kind in ('DOMAIN', 'DOMAIN-SUFFIX'):
@@ -61,13 +89,16 @@ def check_rule(row):
         require(',' not in value, row)
         if kind == 'PROCESS-NAME-REGEX':
             re.compile(value)
-    elif kind == 'AND':
-        # Only local process/loopback conditions and generated domain restrictions.
-        require(re.fullmatch(
-            r'\(\(PROCESS-NAME,Claude\.exe\),\(NETWORK,UDP\),\(DST-PORT,123\)\)'
-            r'|\(\(DST-PORT,\d+\),\(IP-CIDR6?,[0-9a-f.:]+/\d+\)\)'
-            r'|\(\(DOMAIN-(?:SUFFIX|KEYWORD),[\w.-]+\)(?:,\(NOT,\(\(DOMAIN(?:-SUFFIX)?,[\w.-]+\)\)\))+\)',
-            value), f'Unsupported condition: {row}')
+    elif kind in ('AND', 'OR', 'NOT'):
+        require(depth < 5, 'Unexpected nested condition')
+        parts = operands(value)
+        require(len(parts) == 1 if kind == 'NOT' else len(parts) >= 2, f'Invalid {kind} operands')
+        for child in parts:
+            check_rule(child, depth + 1)
+    elif depth and kind == 'NETWORK':
+        require(value in ('UDP', 'TCP'), row)
+    elif depth and kind == 'DST-PORT':
+        require(value.isdecimal() and 0 < int(value) <= 65535, row)
     else:
         raise ValueError(f'Unsupported rule type: {kind}')
 
@@ -103,12 +134,17 @@ def domain_hits(entries, host):
             any('+.' + '.'.join(labels[i:]) in entries for i in range(len(labels))))
 
 
-def except_domains(rule, holes):
+def any_rule(rows):
+    require(rows, 'Expected a nonempty rule group')
+    return rows[0] if len(rows) == 1 else 'OR,(' + ','.join(f'({x})' for x in rows) + ')'
+
+
+def except_rules(rule, holes):
     guards = ''.join(f',(NOT,(({hole})))' for hole in holes)
     return f'AND,(({rule}){guards})' if guards else rule
 
 
-def subtract_blocks(entries, exclusions, residual):
+def subtract_domains(entries, exclusions, residual):
     """Subtract whole subtrees directly. Emit only the remaining part of a wider block."""
     kept = []
     for entry in entries:
@@ -123,7 +159,7 @@ def subtract_blocks(entries, exclusions, residual):
         for mode, kind in [('exact', 'DOMAIN'), ('suffix', 'DOMAIN-SUFFIX')]:
             holes.extend(f'{kind},{host}' for host in exclusions[mode] if within(host, root))
         if holes:
-            residual.append(except_domains(f'DOMAIN-SUFFIX,{root}', holes))
+            residual.append(except_rules(f'DOMAIN-SUFFIX,{root}', holes))
         else:
             kept.append(entry)
     return kept
@@ -150,14 +186,59 @@ def compile_blocks(upstream, policy):
                 require(not any(value.lower() in h for hosts in exclusions.values() for h in hosts),
                         f'{name}: exclusion conflicts with {rule}')
                 # Any subdomain label can contain a blocked keyword, e.g. analytics.segment.io.
-                other[i] = except_domains(rule, subtrees)
+                other[i] = except_rules(rule, subtrees)
         # Privacy is also a DNS input. Do not silently move new domain rules out of it.
         require(name != 'Privacy' or not domains, 'Review changed Privacy domain format')
-        out[name] = [as_rule(x) for x in subtract_blocks(domains, exclusions, residual)] + other
+        out[name] = [as_rule(x) for x in subtract_domains(domains, exclusions, residual)] + other
     for name in ('AdBlock', 'Privacy_Domain'):
-        out[name] = subtract_blocks(upstream[name], exclusions, residual)
+        out[name] = subtract_domains(upstream[name], exclusions, residual)
     out['Block'].extend(residual)
     return out
+
+
+def compile_media(source, policy, emby):
+    # Filter shared parents before restoring individual streaming hosts.
+    shared = policy['media_exclude']
+    media = []
+    for row in source:
+        if any((x.startswith('+.') and within(row.removeprefix('+.'), x[2:])) or x == row
+               for x in shared):
+            continue
+        media.append(row)
+    for x in shared:
+        require(not domain_hits(set(media), x.removeprefix('+.')), f'Wider media parent covers {x}')
+    exact = policy['media_exclude_exact']
+    for host in exact:
+        check_domain(host)
+        require(host == host.lower(), 'Use lowercase media exclusions')
+    residual = []
+    domains = subtract_domains(media + policy['media_domains'],
+                               {'exact': exact, 'suffix': []}, residual)
+    # TikTok wins over Emby. Other media clients and partial suffixes must yield to Emby.
+    require(emby and all(x.startswith('DOMAIN-KEYWORD,') for x in emby), 'Review Emby priority')
+    require(all(x.startswith(('DOMAIN,', 'DOMAIN-SUFFIX,', 'DOMAIN-KEYWORD,', 'PROCESS-NAME,'))
+                for x in policy['tiktok']), 'Review TikTok no-resolve behavior')
+    clients = any_rule(policy['media_clients'])
+    extra = policy['tiktok'] + [except_rules(x, emby) for x in residual + [clients]]
+    return domains, extra
+
+
+def compile_microsoft(source, games):
+    domains, other = split_rules(source)
+    # A keyword can appear in any subdomain, and OneDrive can access any hostname.
+    require(all(x.startswith(('DOMAIN-KEYWORD,', 'PROCESS-NAME,')) for x in other),
+            'Review new Microsoft match type')
+    games = unique(games)
+    for entry in games:
+        check_domain(entry.removeprefix('+.'))
+        require(entry == entry.lower(), 'Use lowercase gaming domains')
+    exclusions = {'exact': [x for x in games if not x.startswith('+.')],
+                  'suffix': [x[2:] for x in games if x.startswith('+.')]}
+    residual = []
+    kept = subtract_domains(domains, exclusions, residual)
+    if other:
+        residual.append(except_rules(any_rule(other), [any_rule([as_rule(x) for x in games])]))
+    return [as_rule(x) for x in kept] + residual
 
 
 def compile_rules(upstream, policy, providers):
@@ -171,26 +252,15 @@ def compile_rules(upstream, policy, providers):
     out['AI_Domain'] = policy['ai_domains'] + gemini
     out['AI'] = policy['ai_processes'] + extra
     out['Application_CN'] = policy['windows']
-    out['TikTok'] = policy['tiktok']
-
-    # Filter shared parents before restoring individual streaming hosts.
-    shared = policy['media_exclude']
-    media = []
-    for row in out.pop('GlobalMedia_Domain'):
-        if any((x.startswith('+.') and within(row.removeprefix('+.'), x[2:])) or x == row
-               for x in shared):
-            continue
-        media.append(row)
-    for x in shared:
-        require(not domain_hits(set(media), x.removeprefix('+.')), f'Wider media parent covers {x}')
-    out['Media_Domain'] = media + policy['media_domains']
-    out['Media_Client'] = policy['media_clients']
+    out['Media_Domain'], out['Media_Extra'] = compile_media(
+        out.pop('GlobalMedia_Domain'), policy, providers['Emby']['payload'])
 
     # The hand-picked platform classification is stable. Unknown new titles stay in Game.
     platforms = policy['platforms']
     selected = {as_rule(x) for x in platforms}
     require(selected <= set(upstream['Game']), 'Game removed a platform rule, review classification')
     out['GamePlatform'] = platforms
+    out['Microsoft'] = compile_microsoft(upstream['Microsoft'], platforms + providers['Game_Domain']['payload'])
     selected.update(as_rule(x) for x in providers['Game_Domain']['payload'])
     selected.update(providers['GamePlatform_Extra']['payload'])
     out['Game'] = [x for x in upstream['Game'] if x not in selected]

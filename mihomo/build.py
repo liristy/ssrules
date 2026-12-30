@@ -10,7 +10,7 @@ import tempfile
 import time
 from urllib.request import Request, urlopen
 
-from routing import DIST, LOCK, ROOT, compile_rules, load, parse_rules, require
+from routing import DIST, LEGACY, LOCK, ROOT, compile_rules, filename, load, parse_rules, require
 from validate import check_outputs
 
 CACHE = ROOT / '.cache'
@@ -41,7 +41,8 @@ def download(task):
     digest = sha256(data).hexdigest()
     require(not expected or digest == expected, f'{name}: unexpected content at pinned commit')
     rows = parse_rules(data, name, behavior, url.endswith('.txt'))
-    require(not any(x.startswith('AND,') for x in rows), f'{name}: review new upstream logical rule')
+    require(not any(x.startswith(('AND,', 'OR,', 'NOT,')) for x in rows),
+            f'{name}: review new upstream logical rule')
     if not offline:
         cached.write_bytes(data)
     return name, rows, digest
@@ -83,16 +84,18 @@ def inputs(refresh, offline):
 
 def encode(name, rows):
     if name == 'AdBlock':
-        return name + '.txt', ('\n'.join(rows) + '\n').encode()
+        return filename(name), ('\n'.join(rows) + '\n').encode()
     body = ''.join("  - '" + row.replace("'", "''") + "'\n" for row in rows)
-    return name + '.yaml', ('payload:\n' + body).encode()
+    return filename(name), ('payload:\n' + body).encode()
 
 
 def publish(stage, check):
     """All files are validated first. Restore the previous set if a replace fails."""
     files = [(src, DIST / src.name) for src in sorted(stage.glob('*')) if src.name != LOCK.name]
     files.append((stage / LOCK.name, LOCK))
-    stale = {p.name for p in DIST.glob('*')} - {dst.name for _, dst in files}
+    managed = {dst.name for _, dst in files}
+    require(managed.isdisjoint(LEGACY), 'Build would overwrite old subscription files')
+    stale = {p.name for p in DIST.glob('*')} - managed - LEGACY
     require(not stale, f'Unexpected managed files: {stale}')
     changed = [(s, d) for s, d in files if not d.exists() or s.read_bytes() != d.read_bytes()]
     if check:

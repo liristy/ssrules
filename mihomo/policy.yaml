@@ -202,6 +202,8 @@ media_exclude:
   - '+.cloudfront.net'
   - '+.firebaseio.com'
   - 'gspe1-ssl.ls.apple.com'
+media_exclude_exact:
+  - edgedl.me.gvt1.com
 media_domains:
   - '+.netflixdnstest10.com'
   - '+.abcnews.com'
