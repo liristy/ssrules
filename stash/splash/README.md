@@ -69,7 +69,8 @@
 - **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。处理 sns、startup、discardrp 和 home 四个主机的 /gateway/api/umetrip/native。用请求头 rpid 或响应外层字段 5 确认业务号 1000019，两者冲突时放行。保留 1000002 等其他业务，不整段拒绝网关或图片域名。
   - 原抓包规则 LocalUmetripSplashV2 仅用于 sns.umetrip.com 的 HTTPS POST 响应，要求请求头 rpid 为 1000019。按 Protobuf 路径 7.1.3.5.8 定位卡片，在同一卡片中检查 contentCardList、isFullScreen 和 lottieAndVideo。兼容内嵌 JSON、等号写法及单独的全屏标记。明确为 false、0 或相互矛盾的标志会放行。命中时保留广告位配置和其他卡片。若外层字段 5 不是七位数字，则不用于否定已确认的请求头业务号。
   - 同一个 Protobuf 广告位（7.1）中同时出现「开屏页」、广告标记和素材路径时，可识别分散在不同字段的开屏素材。含多张卡片时逐张筛选，避免把不同卡片的标记拼在一起。home 主机仅凭全屏视频标志不会触发删除。
-  - 成功解析目标业务后，脚本日志以「航旅纵横 1000019」标记匹配结果，不记录网址、请求头或行程内容。没有该日志时，先核对订阅中的四个主机和 MITM，再检查是否有对应请求。
+  - 删除内层素材卡片后，若同一广告位已无其他卡片，且仍同时含「开屏页」、广告标记和素材路径，则一并移除该广告位，避免留下外层静态图。普通卡片仍在时保留整个外层配置。
+  - 日志示例为「航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 0」。整组删除时不重复计算内层卡片。日志仅说明本次响应的修改结果，不代表屏幕上的广告一定消失。无需分享网址、请求头或行程内容。
 - **携程旅行** 对照 [fmz200 携程条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7336)、[智行共用域名的 scjson 路径](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764)和 [blackmatrix7 的接口清单](https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L812)。只在 seats 或 data.seats 的广告列表中移除 creativeMaterial.splashExtra 为对象或可解析为对象的素材。其余素材保留，无法识别的结构放行。未确认当前携程版本使用哪条路径。
 
 知乎对照了[可莉的知乎插件](https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx)和 [fmz200 的开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719)。只对 api.zhihu.com 的两个开屏路径返回空对象，保留首页横幅、回答页和通用广告样式接口。若仍有开屏广告，在 Stash 请求记录中检查 /commercial_api/ 下的路径、端口和响应。仅看到域名时先核对当前订阅和 MITM。
