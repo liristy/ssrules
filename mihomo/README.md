@@ -1,6 +1,6 @@
 # Mihomo
 
-[config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 在策略组列表中可见，优先使用 `Verizon`，故障时切换到 `DMIT`。`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
+[config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 显示在 `DMIT` 正下方，使用 [Orz-3 的 Auto 图标](https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png)。它优先使用 `Verizon`，故障时切换到 `DMIT`。`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
 
 仓库自有规则保存在 [rules/](rules/)，统一通过 `dev/mihomo/rules/` 加载。第三方集合保留各自的上游地址。新增本地文件时，在 `rule-providers` 声明来源、格式及行为，并在 `rules` 中引用。
 

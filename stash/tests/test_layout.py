@@ -19,6 +19,7 @@ def load(path):
 class LayoutTests(unittest.TestCase):
     def test_mihomo_rule_graph(self):
         config = load('mihomo/config.yaml')
+        self.assertNotIn('/refs/heads/', json.dumps(config))
         providers = config['rule-providers']
         references = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(config['rules'])))
         self.assertEqual(set(providers), references)
@@ -98,6 +99,8 @@ class LayoutTests(unittest.TestCase):
           assert(!output['rule-providers'].Application_CN);
           const names = output['proxy-groups'].map(group => group.name);
           const auto = output['proxy-groups'].find(group => group.name === 'AUTO');
+          assert(names.includes('DMIT') && names.indexOf('DMIT') + 1 === names.indexOf('AUTO'));
+          assert.equal(auto.icon, 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png');
           assert.equal(auto.hidden, false);
           assert.equal(auto.type, 'fallback');
           assert.deepEqual(auto.proxies, ['Verizon', 'DMIT']);

@@ -31,13 +31,13 @@ geo-auto-update: true
 geo-update-interval: 24
 geodata-mode: false
 geox-url:
-  geoip: 'https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/release/geoip.dat'
+  geoip: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geoip.dat'
   geosite: >-
-    https://github.com/MetaCubeX/meta-rules-dat/raw/branch/release/geosite.dat
+    https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geosite.dat
   mmdb: >-
-    https://github.com/MetaCubeX/meta-rules-dat/raw/branch/release/geoip-lite.metadb
+    https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/geoip-lite.metadb
   asn: >-
-    https://github.com/MetaCubeX/meta-rules-dat/raw/branch/release/GeoLite2-ASN.mmdb
+    https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/GeoLite2-ASN.mmdb
 sniffer:
   enable: true
   sniff:
@@ -181,7 +181,7 @@ proxy-groups:
       - PROXY
       - DIRECT
     icon: >-
-      https://raw.githubusercontent.com/Orz-3/mini/refs/heads/master/Color/OpenAI.png
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/OpenAI.png
   - name: PayPal
     type: select
     proxies:
@@ -191,7 +191,7 @@ proxy-groups:
       - PROXY
       - DIRECT
     icon: >-
-      https://raw.githubusercontent.com/Orz-3/mini/refs/heads/master/Color/Paypal.png
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Paypal.png
   - name: Emby
     type: select
     proxies:
@@ -239,6 +239,14 @@ proxy-groups:
       - PROXY
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Final.png
+  - name: DMIT
+    type: url-test
+    include-all: true
+    filter: "(?i)(DMIT|V4|V6)"
+    interval: 600
+    tolerance: 50
+    icon: >-
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Urltest.png
   # Verizon 如需中转，在节点订阅中设置 dialer-proxy: DMIT，避免经 AUTO 回到自身。
   - name: AUTO
     type: fallback
@@ -250,14 +258,8 @@ proxy-groups:
     interval: 60
     timeout: 3000
     lazy: false
-  - name: DMIT
-    type: url-test
-    include-all: true
-    filter: "(?i)(DMIT|V4|V6)"
-    interval: 600
-    tolerance: 50
     icon: >-
-      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Urltest.png
+      https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png
 rule-providers:
   AdBlock:
     behavior: domain
@@ -265,7 +267,7 @@ rule-providers:
     format: text
     type: http
     url: >-
-      https://raw.githubusercontent.com/Cats-Team/AdRules/refs/heads/main/adrules_domainset.txt
+      https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt
     path: ./ruleset/anti-ad-clash.txt
   Hijacking:
     behavior: classical
