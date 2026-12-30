@@ -40,7 +40,7 @@
 | AI 与厂商 | 保留 OpenAI 原有第三方依赖，不恢复 AS20473 或旧 IP 段，不放宽共享父域。AI 在媒体、Google 和 Microsoft 之前。保留 `find-process-mode: strict`，不按通用 `node` 或 `node.exe` 分流 |
 | 媒体 | `Media_Extra → Emby → Media_Domain`。只有 TikTok 匹配优先于 Emby，其他媒体条件遇到 Emby 关键词时继续向下匹配。保留共享 CDN 中的专用媒体主机。`Media_Extra` 和后置的 `GlobalMedia` 均保留 `no-resolve` |
 | 游戏 | 下载优先直连。构建 Microsoft 时只排除平台域名和 `Game_Domain`，平台关键词不参与排除。专用游戏子域先于平台父域，平台走 `Steam`，其余游戏走 `Game`。保留两组独立选择出口的能力 |
-| 代理与兜底 | 优先代理修正先于国内直连。`Global` 保留上游解析行为，仅为合入的服务 IP 网段和 ASN 逐条添加 `no-resolve`。ASN 132203 直连在 `ChinaIP` 前，保留 `GEOIP,CN` 和末尾 `MATCH,FINAL` |
+| 代理与兜底 | 优先代理修正先于国内直连。`Global` 保留上游解析行为，仅为合入的服务 IP 网段和 ASN 逐条添加 `no-resolve`。随后依次匹配 `ChinaIP`、`GEOIP,CN` 和 `MATCH,FINAL` |
 | 策略组 | `AUTO` 优先 Verizon，故障时切换 DMIT。DMIT 筛选为空时用 REJECT，避免意外直连。保留已有手动成员。FINAL 默认 DIRECT |
 
 ## 分流统一构建
@@ -49,8 +49,8 @@
 
 | 客户端 | 远程分流文件 | 主规则 |
 | --- | --- | --- |
-| Mihomo | 25 份 dev 成品和 1 份 ChinaIP | 34 条 |
-| Stash | 移除 Application_CN 后为 24 份 dev 成品和 1 份 ChinaIP | 基础分流转换后 48 条，另加实际功能覆写 |
+| Mihomo | 25 份 dev 成品和 1 份 ChinaIP | 33 条 |
+| Stash | 移除 Application_CN 后为 24 份 dev 成品和 1 份 ChinaIP | 基础分流转换后 47 条，另加实际功能覆写 |
 
 ### 输入与输出
 
@@ -66,7 +66,7 @@
 | 媒体 | 先排除上游共享父域，再合入精选主机。`media_exclude_exact` 只从媒体域名中扣除精确主机。`edgedl.me.gvt1.com` 不命中媒体域名，其子域及其他 `gvt1.com` 仍可命中。构建器将剩余父域条件、`tiktok` 和 `media_clients` 合成 `Media_Extra`，从内置 Emby 读取优先级条件 |
 | 游戏 | 游戏和平台采用同一上游版本。`platforms` 按精确主机和后缀转为 classical，与 `platform_keywords` 合并为 GamePlatform。Microsoft 从 `platforms` 和内置 `Game_Domain` 获取排除项。核对 `microsoft.xbox.com`、`onedrive.minecraft.net`、`epicgames.microsoft.com` 和 OneDrive 进程 |
 | 通用代理 | 对照 Global 和 Global_Domain 去重后，将 `services` 追加到 Global 末尾。保持 Global_Domain、China、GlobalMedia、Global 的相对顺序，不能给整个 Global 加 `no-resolve` |
-| 国内 IP | 主配置在 ChinaIP 前保留 `IP-ASN,132203,DIRECT,no-resolve` |
+| 国内 IP | 当前主配置保留 ChinaIP 和 GEOIP,CN 直连，不单独放行 AS132203。Stash 针对旧版 ChinaMax_IP 的兼容转换保留原有行为 |
 
 ### 广告和隐私排除
 

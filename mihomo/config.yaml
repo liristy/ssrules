@@ -540,7 +540,6 @@ rules:
   - RULE-SET,China,DIRECT
   - RULE-SET,GlobalMedia,Media,no-resolve
   - RULE-SET,Global,GLOBAL
-  - IP-ASN,132203,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT
   - MATCH,FINAL

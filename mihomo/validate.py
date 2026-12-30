@@ -107,12 +107,11 @@ def check_outputs(directory=DIST, lock=None):
     require({'Service_Delta', 'GamePlatform_Extra'}.isdisjoint(refs), 'Obsolete provider reference')
     require(all(providers[k]['behavior'] == 'classical' for k in ('GamePlatform', 'Global')),
             'Merged providers require classical rules')
-    require(rules[-11:] == [
+    require(rules[-10:] == [
         'RULE-SET,Game_Domain,Game', 'RULE-SET,GamePlatform,Steam', 'RULE-SET,Game,Game',
         'RULE-SET,Global_Domain,GLOBAL', 'RULE-SET,China,DIRECT',
         'RULE-SET,GlobalMedia,Media,no-resolve', 'RULE-SET,Global,GLOBAL',
-        'IP-ASN,132203,DIRECT,no-resolve', 'RULE-SET,ChinaIP,DIRECT',
-        'GEOIP,CN,DIRECT', 'MATCH,FINAL'], 'Check game, global and IP precedence')
+        'RULE-SET,ChinaIP,DIRECT', 'GEOIP,CN,DIRECT', 'MATCH,FINAL'], 'Check game, global and IP precedence')
     require('OpenAI_Allow' not in refs and 'IP-ASN,20473' not in '\n'.join(rules), 'AI scope')
     dns = config['dns']
     require('rule-set:Download_Domain,Download' in dns['nameserver-policy'], 'Download DNS')

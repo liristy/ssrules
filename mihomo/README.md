@@ -35,7 +35,7 @@ Mihomo 使用 25 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubus
 | 5. 媒体及厂商 | Media_Extra、Emby、Media_Domain 依次匹配，保留广告优先级。Media_Extra 保留 no-resolve，GlobalMedia 维持后置。Google、Apple、Microsoft 依次匹配 |
 | 6. 代理和国内直连 | 内置 ProxyRevise 先于 `windows`、Direct 和 China_Domain。后者仍参与 DNS 和 Fake IP 过滤。节点地址只保留必要的范围信息 |
 | 7. 游戏 | Game_Domain 优先处理平台父域下的具体游戏。GamePlatform 合并 `platforms` 和 `platform_keywords`，平台走 Steam，其他游戏走 Game。Steam 默认 AUTO、第二项 DIRECT，Game 默认 DIRECT |
-| 8. 通用规则及兜底 | 依次处理 Global_Domain、China、GlobalMedia、Global。Global 末尾包含去重后的 `services`。ASN 132203 直连位于 ChinaIP 前，再匹配 GEOIP,CN，最终 MATCH,FINAL |
+| 8. 通用规则及兜底 | 依次处理 Global_Domain、China、GlobalMedia、Global。Global 末尾包含去重后的 `services`。随后由 ChinaIP 和 GEOIP,CN 匹配国内直连，其余流量交给 MATCH,FINAL |
 
 ### 媒体、微软与游戏的构建规则
 

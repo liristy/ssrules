@@ -64,7 +64,8 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(local | legacy, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
         self.assertTrue(local.isdisjoint(legacy))
         self.assertEqual(len(local), 25)
-        self.assertEqual(len(config['rules']), 34)
+        self.assertEqual(len(config['rules']), 33)
+        self.assertNotIn('IP-ASN,132203,DIRECT,no-resolve', config['rules'])
         self.assertEqual(built('Lan').count('DOMAIN-KEYWORD,jyq.'), 1)
         self.assertEqual(config['rules'][:3], ['RULE-SET,LoopbackGuard,REJECT,no-resolve',
                          'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
@@ -194,7 +195,7 @@ class LayoutTests(unittest.TestCase):
           assert.equal(providers.filter(p => p.type === 'http').length, 25);
           assert.equal(providers.filter(p => p.type === 'inline').length, 4);
           const [features] = Object.values(downloads);
-          assert.equal(output.rules.length, features.rules.length + 48);
+          assert.equal(output.rules.length, features.rules.length + 47);
           const lan = output.rules.indexOf('RULE-SET,Lan,DIRECT,no-resolve');
           assert(lan > 0);
           assert.equal(output.rules[lan-1], 'RULE-SET,LoopbackGuard,REJECT,no-resolve');
@@ -233,7 +234,14 @@ class LayoutTests(unittest.TestCase):
           assert(!output['rule-providers'].Service_Delta && !output['rule-providers'].GamePlatform_Extra);
           const global = output.rules.indexOf('RULE-SET,Global,Global');
           assert(global > 0 && output.rules[global-1] === 'RULE-SET,GlobalMedia,Media,no-resolve');
-          assert.equal(output.rules[global+1], 'IP-ASN,132203,DIRECT,no-resolve');
+          assert.deepEqual(output.rules.slice(global+1, global+3), ['RULE-SET,ChinaIP,DIRECT', 'GEOIP,CN,DIRECT']);
+          assert(!output.rules.some(rule => rule.startsWith('IP-ASN,132203,')));
+          const legacy = structuredClone(base);
+          legacy['rule-providers'].ChinaIP.url = 'https://example.org/ChinaMax/ChinaMax_IP.yaml';
+          const migrated = await ctx.main(legacy);
+          assert.equal(migrated['rule-providers'].ChinaIP.url, 'https://example.org/ChinaIPs/ChinaIPs_IP.yaml');
+          assert(migrated.rules.includes('RULE-SET,ChinaIP,DIRECT'));
+          assert(migrated.rules.includes('IP-ASN,132203,DIRECT'));
           assert(!output['rule-providers'].TikTok && !output['rule-providers'].Media_Client);
           const download = output.rules.indexOf('RULE-SET,Download_Domain,DIRECT');
           assert(download >= 0 && download < output.rules.indexOf('RULE-SET,GamePlatform,Steam'));
