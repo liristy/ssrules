@@ -1,0 +1,36 @@
+# AI 服务域名补充。优先于 GlobalMedia、Google 和 Microsoft，保留通用登录与搜索的原分流。
+# blackmatrix7 / ios_rule_script，GPL-2.0，见 ../licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+# https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Clash/GlobalMedia/GlobalMedia_Domain.yaml
+# https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Clash/Copilot/Copilot.yaml
+# v2fly / domain-list-community，MIT，见 ../licenses/v2fly-domain-list-community-MIT.txt
+payload:
+  # Claude 和 Anthropic，https://github.com/v2fly/domain-list-community/blob/master/data/anthropic
+  - '+.anthropic.com'
+  - '+.claude.ai'
+  - '+.claude.com'
+  - '+.claude.app'
+  - '+.claude.dev'
+  - '+.claude.site'
+  - '+.claudeusercontent.com'
+  - '+.claudemcpclient.com'
+  - '+.claudemcpcontent.com'
+  - 'servd-anthropic-website.b-cdn.net'
+  # Google AI Studio 和 Gemini 补充，https://github.com/v2fly/domain-list-community/blob/master/data/google-deepmind
+  - '+.aistudio.google.com'
+  - '+.ai.studio'
+  - '+.ai.dev'
+  - '+.gemini.google'
+  - '+.gemini.gstatic.com'
+  - 'alkalicore-pa.clients.google.com'
+  - 'alkalicore-pa.clients6.google.com'
+  - 'alkalimakersuite-pa.clients.google.com'
+  - 'alkalimakersuiteapplets.pa.clients.google.com'
+  - 'alkalimakersuiteapplets.pa.clients6.google.com'
+  - 'webchannel-alkalimakersuite-pa.clients.google.com'
+  - 'webchannel-alkalimakersuite-pa.clients6.google.com'
+  - 'geminiweb-pa.clients.google.com'
+  - 'geminiweb-pa.clients6.google.com'
+  # Microsoft Copilot，https://github.com/v2fly/domain-list-community/blob/master/data/bing
+  - '+.copilot.microsoft.com'
+  - '+.copilot.cloud.microsoft'
+  - 'sydney.bing.com'

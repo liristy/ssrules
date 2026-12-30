@@ -10,7 +10,7 @@
 
 Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUTO`。Google 策略组和匹配规则均位于 Apple 之前。
 
-`OpenAI` 策略组承接桌面 AI 进程、OpenAI、Grok 和 Gemini。Gemini 使用 blackmatrix7 上游规则，优先于通用 Google 分流。[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。
+`OpenAI` 策略组承接桌面 AI 进程和各项 AI 服务。Gemini 使用 blackmatrix7 上游规则，[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。[AI 域名补充](rules/AI_Domain.yaml) 覆盖 Claude 网页及 Anthropic API、Google AI Studio、Gemini 补充接口和 Microsoft Copilot。上述规则优先于媒体、Google 与 Microsoft，通用登录和搜索仍按原有规则分流。
 
 [OpenAI 域名](rules/OpenAI_Domain.yaml) 选取 blackmatrix7 和 v2fly 的专属域名，覆盖 ChatGPT、登录、上传及静态资源。共享服务按专属主机匹配，保留 Stripe、Auth0、Sentry 等其他租户的正常分流。此集合不匹配整个 AS20473 或未经确认的云主机 IP。域名来源和许可见文件注释。
 

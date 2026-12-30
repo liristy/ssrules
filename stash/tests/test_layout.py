@@ -51,6 +51,22 @@ class LayoutTests(unittest.TestCase):
             self.assertNotIn('+.' + domain, domains)
             self.assertNotIn(domain, domains)
 
+    def test_ai_before_media_and_vendor_rules(self):
+        config = load('mihomo/config.yaml')
+        self.assertEqual(config['rule-providers']['AI_Domain']['behavior'], 'domain')
+        domains = load('mihomo/rules/AI_Domain.yaml')['payload']
+        self.assertTrue({'+.anthropic.com', '+.claude.ai', '+.claude.com', '+.claudeusercontent.com',
+                         '+.aistudio.google.com', '+.copilot.microsoft.com', '+.copilot.cloud.microsoft',
+                         'sydney.bing.com'} <= set(domains))
+        self.assertEqual(len(set(domains)), len(domains))
+        self.assertTrue(set(domains).isdisjoint({'+.google.com', '+.googleapis.com', '+.bing.com',
+                                                '+.microsoft.com', '+.cloud.microsoft'}))
+        rules = config['rules']
+        first_other = next(i for i, row in enumerate(rules)
+                           if row.removesuffix(',no-resolve').endswith((',Media', ',Google', ',Microsoft')))
+        for name in ['AI_Process', 'OpenAI_Domain', 'Grok', 'Gemini', 'AI_Domain']:
+            self.assertLess(rules.index(f'RULE-SET,{name},OpenAI'), first_other)
+
     def test_mihomo_game_routing(self):
         config = load('mihomo/config.yaml')
         groups = {group['name']: group for group in config['proxy-groups']}
@@ -137,6 +153,9 @@ class LayoutTests(unittest.TestCase):
           assert.deepEqual(output['proxy-groups'][names.indexOf('Steam')].proxies.slice(0, 2), ['AUTO', 'DIRECT']);
           const gameRules = rules => rules.filter(rule => /,(Steam|Game)$/.test(rule));
           assert.deepEqual(gameRules(output.rules), gameRules(base.rules));
+          const aiRules = rules => rules.filter(rule => rule.endsWith(',OpenAI'));
+          assert.deepEqual(aiRules(output.rules), aiRules(base.rules));
+          assert(output.rules.indexOf('RULE-SET,AI_Domain,OpenAI') < output.rules.indexOf('RULE-SET,TikTok,Media'));
           const download = output.rules.indexOf('RULE-SET,Steam_Download,DIRECT');
           assert(download >= 0 && download < output.rules.indexOf('RULE-SET,GamePlatform,Steam'));
           assert(output.http.mitm.includes('weatherkit.apple.com'));

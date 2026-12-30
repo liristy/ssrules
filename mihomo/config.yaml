@@ -407,6 +407,14 @@ rule-providers:
     url: >-
       https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Gemini/Gemini.yaml
     path: ./ruleset/Gemini-blackmatrix7.yaml
+  AI_Domain:
+    behavior: domain
+    interval: 86400
+    format: yaml
+    type: http
+    url: >-
+      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/AI_Domain.yaml
+    path: ./ruleset/AI_Domain.yaml
   Game_Domain:
     behavior: domain
     interval: 86400
@@ -617,6 +625,7 @@ rules:
   - RULE-SET,OpenAI_Domain,OpenAI
   - RULE-SET,Grok,OpenAI
   - RULE-SET,Gemini,OpenAI
+  - RULE-SET,AI_Domain,OpenAI
   - RULE-SET,TikTok,Media
   - RULE-SET,Emby,Emby
   # AI、TikTok 和 Emby 优先。先匹配明确的媒体主机，再排除合集中的共享域名。
