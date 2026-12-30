@@ -1,0 +1,184 @@
+"""Offline regression and publication tests. Never fetch, commit or push from tests."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import yaml
+
+import build
+from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, domain_hits, load,
+                     parse_rules, split_rules, subtract_blocks)
+from validate import match_remainder
+
+
+class RuleTests(unittest.TestCase):
+    def test_yaml_and_text_semantics(self):
+        rows = ['DOMAIN,auth.example', 'DOMAIN-SUFFIX,assets.example',
+                'PROCESS-NAME,Client', 'IP-ASN,132203', 'DOMAIN,auth.example']
+        domains, other = split_rules(rows)
+        self.assertEqual([as_rule(x) for x in domains] + other, rows[:4])
+        self.assertFalse(domain_hits(domains, 'x.auth.example'))
+        self.assertTrue(domain_hits(domains, 'x.assets.example'))
+        self.assertFalse(domain_hits(domains, 'notassets.example'))
+        encoded = build.encode('Sample', domains)[1]
+        self.assertEqual(parse_rules(encoded, 'Sample', 'domain'), domains)
+        self.assertEqual(parse_rules(b'# date\n+.domain.test\n', 'AdBlock', 'domain', True),
+                         ['+.domain.test'])
+
+    def test_invalid_or_ambiguous_input(self):
+        for data, kind in [(b'payload: []', 'domain'), (b'<html>error</html>', 'domain'),
+                           (b'payload: [false]', 'domain'), (b'payload: ["IP-ASN,132203"]', 'ipcidr'),
+                           (b'payload: ["RULE-SET,Other"]', 'classical'),
+                           (b'payload: ["DOMAIN,example.org,DIRECT"]', 'classical'),
+                           (b'payload: ["DOMAIN,example.org"]', 'domain')]:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                parse_rules(data, 'Sample', kind)
+
+    def test_exclusion_scope(self):
+        policy = load(ROOT / 'policy.yaml')
+        blocked = policy['block_exclusions']
+        self.assertEqual(set(blocked['exact']), {'o33249.ingest.sentry.io', 'browser-intake-datadoghq.com'})
+        self.assertEqual(set(blocked['suffix']), {'events.statsigapi.net', 'featuregates.org', 'segment.io'})
+        residual = []
+        source = ['+.statsigapi.net', '+.segment.io', 'api.segment.io', '+.a.b.featuregates.org',
+                  'o33249.ingest.sentry.io', 'x.o33249.ingest.sentry.io', '+.browser-intake-datadoghq.com',
+                  '+.notsegment.io', '+.segment.io.example']
+        kept = subtract_blocks(source, blocked, residual)
+        self.assertEqual(kept, ['x.o33249.ingest.sentry.io', '+.notsegment.io', '+.segment.io.example'])
+        self.assertEqual(len(residual), 2)
+        for host in ('events.statsigapi.net', 'foo.events.statsigapi.net', 'browser-intake-datadoghq.com'):
+            self.assertFalse(any(match_remainder(r, host) for r in residual))
+        for host in ('statsigapi.net', 'prod.statsigapi.net', 'a.b.browser-intake-datadoghq.com'):
+            self.assertTrue(any(match_remainder(r, host) for r in residual))
+
+    def test_new_overlaps_in_both_sources_and_keyword_conflict(self):
+        policy = load(ROOT / 'policy.yaml')
+        sample = {'AdBlock': ['+.segment.io'], 'Privacy_Domain': ['+.segment.io', 'test.example'],
+                  'Privacy': ['DOMAIN-KEYWORD,tracker'], 'Hijacking': ['DOMAIN,api.segment.io']}
+        out = compile_blocks(sample, policy)
+        self.assertFalse(out['AdBlock'])
+        self.assertEqual(out['Privacy_Domain'], ['test.example'])
+        self.assertNotIn('DOMAIN,api.segment.io', out['Block'])
+        sample['Privacy'].append('DOMAIN-KEYWORD,segment')
+        with self.assertRaisesRegex(ValueError, 'conflicts'):
+            compile_blocks(sample, policy)
+
+    def test_keyword_matches_outside_excluded_subtrees(self):
+        policy = load(ROOT / 'policy.yaml')
+        sample = {'AdBlock': [], 'Privacy_Domain': [], 'Privacy': ['DOMAIN-KEYWORD,analytics.'],
+                  'Hijacking': ['DOMAIN-KEYWORD,analytics.']}
+        out = compile_blocks(sample, policy)
+        for name in ('Privacy', 'Block'):
+            rules = [x for x in out[name] if 'DOMAIN-KEYWORD,analytics.' in x]
+            self.assertEqual(len(rules), 1)
+            for root in policy['block_exclusions']['suffix']:
+                self.assertFalse(match_remainder(rules[0], 'a.analytics.' + root))
+            for host in ('analytics.example', 'analytics.notsegment.io', 'analytics.segment.io.example',
+                         'analytics.browser-intake-datadoghq.com', 'analytics.statsigapi.net'):
+                self.assertTrue(match_remainder(rules[0], host))
+
+    def test_pinned_sources_and_classification(self):
+        sources = load(ROOT / 'sources.yaml')
+        lock = json.loads(LOCK.read_bytes())
+        self.assertEqual(set(lock['inputs']), {k for s in sources.values() for k in s['rules']})
+        for source in sources.values():
+            self.assertTrue((ROOT / source['license']).is_file())
+            self.assertRegex(lock['revisions'][source['repository']], '^[a-f0-9]{40}$')
+        cfg = load(ROOT / 'config.yaml')
+        policy = load(ROOT / 'policy.yaml')
+        self.assertEqual(load(DIST / 'GamePlatform.yaml')['payload'], policy['platforms'])
+        game = set(load(DIST / 'Game.yaml')['payload'])
+        for key in ('Game_Domain', 'GamePlatform_Extra'):
+            items = cfg['rule-providers'][key]['payload']
+            self.assertTrue(game.isdisjoint({as_rule(x) for x in items} if key == 'Game_Domain' else items))
+        self.assertTrue(game.isdisjoint(as_rule(x) for x in policy['platforms']))
+        self.assertTrue(set(policy['media_domains']) <= set(load(DIST / 'Media_Domain.yaml')['payload']))
+        self.assertTrue(set(policy['ai_domains']) <= set(load(DIST / 'AI_Domain.yaml')['payload']))
+        self.assertTrue(set(policy['ai_processes']) <= set(load(DIST / 'AI.yaml')['payload']))
+
+
+class BuildTests(unittest.TestCase):
+    def test_bad_digest_and_offline_cache_miss(self):
+        url = 'https://example.invalid/source.txt'
+        data = b'+.example.test\n'
+        key = sha256(url.encode()).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, 'CACHE', Path(tmp)):
+            args = ('sample', url, 'domain', sha256(data).hexdigest())
+            with patch.object(build, 'fetch', return_value=b'wrong'):
+                with self.assertRaisesRegex(ValueError, 'unexpected content'):
+                    build.download((*args, False))
+            with patch.object(build, 'fetch', side_effect=AssertionError('unexpected network access')):
+                with self.assertRaisesRegex(ValueError, 'no verified cached'):
+                    build.download((*args, True))
+                (Path(tmp) / key).write_bytes(data)
+                self.assertEqual(build.download((*args, True))[1], ['+.example.test'])
+
+    def test_refresh_failure_never_publishes(self):
+        with patch.object(build, 'inputs', side_effect=OSError('offline')), patch.object(build, 'publish') as publish:
+            with self.assertRaises(OSError):
+                build.build(refresh=True)
+            publish.assert_not_called()
+
+    def test_unvalidated_artifacts_never_published(self):
+        with patch.object(build, 'inputs', return_value=({}, {})), \
+                patch.object(build, 'compile_rules', return_value={'AI': ['DOMAIN,x']}), \
+                patch.object(build, 'check_outputs', side_effect=ValueError('bad route')), \
+                patch.object(build, 'publish') as publish:
+            with self.assertRaisesRegex(ValueError, 'bad route'):
+                build.build()
+            publish.assert_not_called()
+
+    def test_check_and_write_failure_preserve_previous_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stage, dest = root / 'stage', root / 'dest'
+            stage.mkdir()
+            dest.mkdir()
+            lock = root / LOCK.name
+            lock.write_bytes(b'old-lock')
+            (dest / 'A.yaml').write_bytes(b'old')
+            (stage / 'A.yaml').write_bytes(b'new')
+            (stage / 'B.yaml').write_bytes(b'added')
+            (stage / LOCK.name).write_bytes(b'new-lock')
+            replace = os.replace
+
+            def fail_on_lock(src, dst):
+                if dst == lock:
+                    raise OSError('simulated write failure')
+                replace(src, dst)
+
+            with patch.object(build, 'DIST', dest), patch.object(build, 'LOCK', lock):
+                with self.assertRaisesRegex(ValueError, 'Stale'):
+                    build.publish(stage, True)
+                self.assertEqual((dest / 'A.yaml').read_bytes(), b'old')
+                with patch.object(build.os, 'replace', side_effect=fail_on_lock):
+                    with self.assertRaisesRegex(OSError, 'simulated'):
+                        build.publish(stage, False)
+                self.assertEqual((dest / 'A.yaml').read_bytes(), b'old')
+                self.assertFalse((dest / 'B.yaml').exists())
+                self.assertEqual(lock.read_bytes(), b'old-lock')
+
+    def test_workflow_publishes_only_routes_to_dev(self):
+        wf = ROOT.parent / '.github/workflows/update-mihomo-rules.yml'
+        data = yaml.load(wf.read_bytes(), Loader=yaml.BaseLoader)
+        self.assertTrue(data['on']['schedule'])
+        self.assertIn('workflow_dispatch', data['on'])
+        self.assertEqual(data['on']['push']['branches'], ['dev'])
+        steps = data['jobs']['update']['steps']
+        self.assertEqual(steps[0]['with']['ref'], 'dev')
+        script = '\n'.join(s.get('run', '') for s in steps)
+        self.assertIn('mihomo/build.py --refresh', script)
+        self.assertLess(script.index('mihomo/validate.py'), script.index('git add'))
+        self.assertEqual([s for s in script.splitlines() if s.startswith('git add ')],
+                         ['git add -- mihomo/rules/build', 'git add -- mihomo/sources.lock.json'])
+        self.assertIn('git push origin HEAD:refs/heads/dev', script)
+        self.assertNotIn('stash/fetch_dependencies.py', script)
+        self.assertNotIn('stash/build.py', script)
+
+
+if __name__ == '__main__':
+    unittest.main()

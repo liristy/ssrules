@@ -13,7 +13,11 @@ DEV = RAW + 'dev/'
 
 
 def load(path):
-    return yaml.safe_load((ROOT / path).read_text(encoding='utf-8-sig'))
+    return yaml.load((ROOT / path).read_bytes(), Loader=getattr(yaml, 'CSafeLoader', yaml.SafeLoader))
+
+
+def built(name):
+    return load(f'mihomo/rules/build/{name}.yaml')['payload']
 
 
 class LayoutTests(unittest.TestCase):
@@ -27,25 +31,43 @@ class LayoutTests(unittest.TestCase):
         providers = config['rule-providers']
         references = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(config['rules'])))
         self.assertEqual(set(providers), references)
-        local = set()
+        local, inline, external = set(), set(), set()
         for name, provider in providers.items():
+            if provider['type'] == 'inline':
+                self.assertTrue(provider['payload'], name)
+                self.assertNotIn('url', provider)
+                inline.add(name)
+                continue
             url = provider.get('url', '')
             if not url.startswith(RAW):
+                external.add(name)
                 continue
-            path = f'mihomo/rules/{name}.yaml'
+            file = name + ('.txt' if name == 'AdBlock' else '.yaml')
+            path = 'mihomo/rules/build/' + file
             self.assertEqual(url, DEV + path)
-            payload = load(path)['payload']
+            self.assertEqual(provider['path'], './ruleset/build/' + file)
+            payload = (ROOT / path).read_text(encoding='utf8').splitlines() if name == 'AdBlock' else built(name)
             self.assertIsInstance(payload, list)
             self.assertTrue(payload, path)
-            local.add(name)
-        self.assertEqual(local, {p.stem for p in (ROOT / 'mihomo/rules').glob('*.yaml')})
+            local.add(file)
+        self.assertEqual(external, {'ChinaIP'})
+        self.assertEqual(inline, {'LoopbackGuard', 'Emby', 'Hijacking_DNS', 'ProxyRevise',
+                                  'Game_Domain', 'GamePlatform_Extra'})
+        self.assertEqual(local, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
+        self.assertEqual(len(local), 27)
+        self.assertEqual(len(config['rules']), 37)
+        self.assertEqual(built('Lan').count('DOMAIN-KEYWORD,jyq.'), 1)
+        self.assertEqual(config['rules'][:3], ['RULE-SET,LoopbackGuard,REJECT,no-resolve',
+                         'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
+        self.assertIn('rule-set:Download_Domain,Download', config['dns']['nameserver-policy'])
 
     def test_openai_domain_scope(self):
         config = load('mihomo/config.yaml')
         providers = config['rule-providers']
         self.assertNotIn('OpenAI', providers)
-        self.assertEqual(providers['OpenAI_Domain']['behavior'], 'domain')
-        domains = load('mihomo/rules/OpenAI_Domain.yaml')['payload']
+        self.assertNotIn('OpenAI_Allow', providers)
+        self.assertEqual(providers['AI_Domain']['behavior'], 'domain')
+        domains = built('AI_Domain')
         self.assertEqual(len(domains), len(set(domains)))
         self.assertTrue(all(',' not in d and '/' not in d for d in domains))
         self.assertTrue({'+.openai.com', '+.chatgpt.com', '+.oaiusercontent.com', '+.oaistatic.com',
@@ -65,7 +87,7 @@ class LayoutTests(unittest.TestCase):
     def test_ai_before_media_and_vendor_rules(self):
         config = load('mihomo/config.yaml')
         self.assertEqual(config['rule-providers']['AI_Domain']['behavior'], 'domain')
-        domains = load('mihomo/rules/AI_Domain.yaml')['payload']
+        domains = built('AI_Domain')
         self.assertTrue({'+.anthropic.com', '+.claude.ai', '+.claude.com', '+.claudeusercontent.com',
                          '+.aistudio.google.com', '+.copilot.microsoft.com', '+.copilot.cloud.microsoft',
                          'sydney.bing.com'} <= set(domains))
@@ -75,24 +97,25 @@ class LayoutTests(unittest.TestCase):
         rules = config['rules']
         first_other = next(i for i, row in enumerate(rules)
                            if row.removesuffix(',no-resolve').endswith((',Media', ',Google', ',Microsoft')))
-        for name in ['AI_Process', 'OpenAI_Domain', 'Grok', 'Gemini', 'AI_Domain']:
+        for name in ['AI', 'AI_Domain']:
             self.assertLess(rules.index(f'RULE-SET,{name},OpenAI'), first_other)
 
     def test_ad_priority_and_route_overrides(self):
         rules = load('mihomo/config.yaml')['rules']
-        for provider in ('Privacy_Domain', 'Privacy', 'AdBlock'):
+        for provider in ('Privacy_Domain', 'Privacy', 'AdBlock', 'Block'):
             ad = rules.index(f'RULE-SET,{provider},AdBlock')
-            self.assertLess(ad, rules.index('RULE-SET,DirectRevise,DIRECT'))
+            self.assertLess(ad, rules.index('RULE-SET,Download_Domain,DIRECT'))
             self.assertLess(ad, rules.index('RULE-SET,TikTok,Media'))
         self.assertFalse(any('mssdk.tiktokw.us' in row for row in rules))
-        direct = load('mihomo/rules/DirectRevise.yaml')['payload']
+        direct = built('Download_Domain')
         self.assertEqual(len(direct), len(set(direct)))
-        self.assertIn('DOMAIN-SUFFIX,snssdk.com', direct)
+        self.assertIn('+.snssdk.com', direct)
         self.assertTrue(set(direct).isdisjoint({
-            'DOMAIN,i.snssdk.com', 'DOMAIN,mcs.snssdk.com', 'DOMAIN,data.bilibili.com',
-            'DOMAIN,mssdk.bytedance.com', 'DOMAIN-SUFFIX,volceapplog.com',
+            'i.snssdk.com', 'mcs.snssdk.com', 'data.bilibili.com',
+            'mssdk.bytedance.com', '+.volceapplog.com',
         }))
-        self.assertNotIn('DOMAIN-SUFFIX,googleapis.com', load('mihomo/rules/ProxyRevise.yaml')['payload'])
+        proxy = load('mihomo/config.yaml')['rule-providers']['ProxyRevise']['payload']
+        self.assertNotIn('DOMAIN-SUFFIX,googleapis.com', proxy)
 
     def test_mihomo_game_routing(self):
         config = load('mihomo/config.yaml')
@@ -109,7 +132,7 @@ class LayoutTests(unittest.TestCase):
                  'RULE-SET,GamePlatform_Extra,Steam', 'RULE-SET,Game,Game']
         positions = [rules.index(rule) for rule in games]
         self.assertEqual(positions, sorted(positions))
-        for direct in ['DirectRevise', 'Steam_Download', 'Game_Download', 'Download',
+        for direct in ['Download_Domain', 'Download',
                        'Application_CN', 'Direct', 'China_Domain']:
             self.assertLess(rules.index(f'RULE-SET,{direct},DIRECT'), positions[0])
         self.assertLess(positions[-1], rules.index('RULE-SET,Global_Domain,GLOBAL'))
@@ -119,11 +142,10 @@ class LayoutTests(unittest.TestCase):
             self.assertIn(f'(NOT,((RULE-SET,{provider})))', microsoft)
             self.assertEqual(config['rule-providers'][provider]['behavior'], 'domain')
 
-        direct = load('mihomo/rules/DirectRevise.yaml')['payload']
-        self.assertIn('IP-ASN,32590', direct)
-        self.assertIn('DOMAIN-SUFFIX,cm.steampowered.com', direct)
-        platform = load('mihomo/rules/GamePlatform.yaml')['payload']
-        titles = load('mihomo/rules/Game_Domain.yaml')['payload']
+        self.assertIn('IP-ASN,32590', built('Download'))
+        self.assertIn('+.cm.steampowered.com', built('Download_Domain'))
+        platform = built('GamePlatform')
+        titles = config['rule-providers']['Game_Domain']['payload']
         self.assertTrue({'+.steampowered.com', '+.steamcommunity.com', '+.xbox.com'} <= set(platform))
         self.assertIn('+.minecraft.net', titles)
         self.assertTrue(set(platform).isdisjoint(titles))
@@ -137,7 +159,6 @@ class LayoutTests(unittest.TestCase):
         features = load('stash/features.stoverride')
         inputs = {'base': config, 'downloads': {
             DEV + 'stash/features.stoverride': features,
-            DEV + 'mihomo/rules/Hijacking_DNS.yaml': load('mihomo/rules/Hijacking_DNS.yaml'),
         }}
         script = """
         const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
@@ -159,6 +180,16 @@ class LayoutTests(unittest.TestCase):
           assert.equal(output.rules.at(-3), 'PROTOCOL,QUIC,REJECT,no-track');
           assert(!output['rule-providers'].Hijacking_DNS);
           assert(!output['rule-providers'].Application_CN);
+          const providers = Object.values(output['rule-providers']);
+          assert.equal(providers.filter(p => p.type === 'http').length, 27);
+          assert.equal(providers.filter(p => p.type === 'inline').length, 5);
+          const [features] = Object.values(downloads);
+          assert.equal(output.rules.length, features.rules.length + 51);
+          const lan = output.rules.indexOf('RULE-SET,Lan,DIRECT,no-resolve');
+          assert(lan > 0);
+          assert.equal(output.rules[lan-1], 'RULE-SET,LoopbackGuard,REJECT,no-resolve');
+          assert.equal(output.rules[lan+1], 'IP-CIDR,' + base['rule-providers'].Hijacking_DNS.payload[0] + ',Verizon');
+          assert.deepEqual(output['rule-providers'].AdBlock, base['rule-providers'].AdBlock);
           const names = output['proxy-groups'].map(group => group.name);
           const auto = output['proxy-groups'].find(group => group.name === 'AUTO');
           assert(names.includes('DMIT') && names.indexOf('DMIT') + 1 === names.indexOf('AUTO'));
@@ -183,7 +214,7 @@ class LayoutTests(unittest.TestCase):
           const aiRules = rules => rules.filter(rule => rule.endsWith(',OpenAI'));
           assert.deepEqual(aiRules(output.rules), aiRules(base.rules));
           assert(output.rules.indexOf('RULE-SET,AI_Domain,OpenAI') < output.rules.indexOf('RULE-SET,TikTok,Media'));
-          const download = output.rules.indexOf('RULE-SET,Steam_Download,DIRECT');
+          const download = output.rules.indexOf('RULE-SET,Download_Domain,DIRECT');
           assert(download >= 0 && download < output.rules.indexOf('RULE-SET,GamePlatform,Steam'));
           assert(output.http.mitm.includes('weatherkit.apple.com'));
           await ctx.operator(input);

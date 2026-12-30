@@ -92,7 +92,7 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
   nameserver-policy:
-    "rule-set:DirectRevise,Steam_Download,Game_Download,Download":
+    "rule-set:Download_Domain,Download":
       - "https://223.5.5.5/dns-query#DIRECT"
       - "https://1.12.12.12/dns-query#DIRECT"
     "geosite:cn":
@@ -259,374 +259,295 @@ proxy-groups:
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png
 rule-providers:
-  AdBlock:
-    behavior: domain
-    interval: 86400
-    format: text
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt
-    path: ./ruleset/anti-ad-clash.txt
-  Hijacking:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Hijacking/Hijacking.yaml
-    path: ./ruleset/Hijacking.yaml
-  BlockRevise:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/BlockRevise.yaml
-    path: ./ruleset/BlockRevise.yaml
-  TikTok:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/TikTok.yaml
-    path: ./ruleset/TikTok-local.yaml
-  Emby:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Emby.yaml
-    path: ./ruleset/Emby.yaml
-  GlobalMedia_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalMedia/GlobalMedia_Domain.yaml
-    path: ./ruleset/GlobalMedia_Domain.yaml
-  GlobalMedia:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalMedia/GlobalMedia.yaml
-    path: ./ruleset/GlobalMedia.yaml
-  Media_Exclude:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Media_Exclude.yaml
-    path: ./ruleset/Media_Exclude.yaml
-  Media_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Media_Domain.yaml
-    path: ./ruleset/Media_Domain.yaml
-  Media_Client:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Media_Client.yaml
-    path: ./ruleset/Media_Client.yaml
-  Google:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.yaml
-    path: ./ruleset/Google.yaml
-  Apple:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Apple/Apple.yaml
-    path: ./ruleset/Apple.yaml
-  Apple_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Apple/Apple_Domain.yaml
-    path: ./ruleset/Apple_Domain.yaml
-  Microsoft:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Microsoft/Microsoft.yaml
-    path: ./ruleset/Microsoft.yaml
-  AI_Process:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/AI_Process.yaml
-    path: ./ruleset/AI_Process.yaml
-  OpenAI_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/OpenAI_Domain.yaml
-    path: ./ruleset/OpenAI_Domain.yaml
-  Grok:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Grok.yaml
-    path: ./ruleset/Grok-blackmatrix7.yaml
-  Gemini:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Gemini/Gemini.yaml
-    path: ./ruleset/Gemini-blackmatrix7.yaml
-  AI_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/AI_Domain.yaml
-    path: ./ruleset/AI_Domain.yaml
-  Game_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Game_Domain.yaml
-    path: ./ruleset/Game_Domain.yaml
-  GamePlatform:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/GamePlatform.yaml
-    path: ./ruleset/GamePlatform.yaml
-  GamePlatform_Extra:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/GamePlatform_Extra.yaml
-    path: ./ruleset/GamePlatform_Extra.yaml
-  Game:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/Game.yaml
-    path: ./ruleset/Game.yaml
-  Steam_Download:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Steam_Download.yaml
-    path: ./ruleset/Steam_Download.yaml
-  Game_Download:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Game/GameDownloadCN/GameDownloadCN.yaml
-    path: ./ruleset/GameDownloadCN.yaml
-  Global:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Global/Global.yaml
-  PayPal:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PayPal/PayPal.yaml
-    path: ./ruleset/PayPal.yaml
-  Global_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Global/Global_Domain.yaml
-    path: ./ruleset/Global_Domain.yaml
-  Service_Delta:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Service_Delta.yaml
-    path: ./ruleset/Service_Delta.yaml
-  ProxyRevise:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/ProxyRevise.yaml
-    path: ./ruleset/ProxyRevise.yaml
-  Direct:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Direct/Direct.yaml
-    path: ./ruleset/Direct.yaml
-  DirectRevise:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/DirectRevise.yaml
-    path: ./ruleset/DirectRevise.yaml
-  China:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax.yaml
-    path: ./ruleset/China.yaml
-  China_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Domain.yaml
-    path: ./ruleset/China_Domain.yaml
-  Privacy_Domain:
-    behavior: domain
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Privacy/Privacy_Domain.yaml
-    path: ./ruleset/Privacy_Domain.yaml
-  Privacy:
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Privacy/Privacy.yaml
-    path: ./ruleset/Privacy.yaml
   LoopbackGuard:
     behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/LoopbackGuard.yaml
-    path: ./ruleset/LoopbackGuard.yaml
+    type: inline
+    payload:
+      - 'AND,((DST-PORT,7890),(IP-CIDR,127.0.0.1/32))'
+      - 'AND,((DST-PORT,7890),(IP-CIDR6,::1/128))'
   Lan:
     behavior: classical
-    interval: 86400
-    format: yaml
     type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Lan/Lan.yaml
-    path: ./ruleset/Lan.yaml
-  Download:
-    behavior: classical
-    interval: 86400
     format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Download/Download.yaml
-    path: ./ruleset/Download.yaml
-  ChinaIP_Extra:
-    behavior: classical
     interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/ChinaIP_Extra.yaml
-    path: ./ruleset/ChinaIP_Extra.yaml
-  ChinaIP:
-    behavior: ipcidr
-    interval: 86400
-    format: yaml
-    type: http
-    url: >-
-      https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
-    path: ./ruleset/ChinaIP-clean.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Lan.yaml
+    path: ./ruleset/build/Lan.yaml
   Hijacking_DNS:
     behavior: ipcidr
-    interval: 86400
-    format: yaml
+    type: inline
+    payload:
+      - '39.102.194.0/24'
+      - '182.43.124.0/24'
+      - '221.228.32.0/24'
+      - '180.163.42.0/24'
+      - '211.139.145.0/24'
+      - '8.7.198.45/32'
+      - '37.61.54.158/32'
+      - '46.82.174.68/32'
+      - '59.24.3.173/32'
+      - '78.16.49.15/32'
+      - '93.46.8.89/32'
+      - '180.109.0.221/32'
+      - '61.160.148.90/32'
+      - '240e:5a:2003:3131::41/128'
+  Privacy_Domain:
+    behavior: domain
     type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Hijacking_DNS.yaml
-    path: ./ruleset/Hijacking_DNS.yaml
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Privacy_Domain.yaml
+    path: ./ruleset/build/Privacy_Domain.yaml
+  Privacy:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Privacy.yaml
+    path: ./ruleset/build/Privacy.yaml
+  AdBlock:
+    behavior: domain
+    type: http
+    format: text
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/AdBlock.txt
+    path: ./ruleset/build/AdBlock.txt
+  Block:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Block.yaml
+    path: ./ruleset/build/Block.yaml
+  Download_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Download_Domain.yaml
+    path: ./ruleset/build/Download_Domain.yaml
+  Download:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Download.yaml
+    path: ./ruleset/build/Download.yaml
+  PayPal:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/PayPal.yaml
+    path: ./ruleset/build/PayPal.yaml
+  AI:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/AI.yaml
+    path: ./ruleset/build/AI.yaml
+  AI_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/AI_Domain.yaml
+    path: ./ruleset/build/AI_Domain.yaml
+  TikTok:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/TikTok.yaml
+    path: ./ruleset/build/TikTok.yaml
+  Emby:
+    behavior: classical
+    type: inline
+    payload:
+      - 'DOMAIN-KEYWORD,emby'
+      - 'DOMAIN-KEYWORD,jellyfin'
+  Media_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Domain.yaml
+    path: ./ruleset/build/Media_Domain.yaml
+  Media_Client:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Media_Client.yaml
+    path: ./ruleset/build/Media_Client.yaml
+  Google:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Google.yaml
+    path: ./ruleset/build/Google.yaml
+  Apple_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Apple_Domain.yaml
+    path: ./ruleset/build/Apple_Domain.yaml
+  Apple:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Apple.yaml
+    path: ./ruleset/build/Apple.yaml
+  Microsoft:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Microsoft.yaml
+    path: ./ruleset/build/Microsoft.yaml
+  GamePlatform:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/GamePlatform.yaml
+    path: ./ruleset/build/GamePlatform.yaml
+  Game_Domain:
+    behavior: domain
+    type: inline
+    payload:
+      - '+.callersbane.com'
+      - '+.forzamotorsport.net'
+      - '+.forzaracingchampionship.com'
+      - '+.forzarc.com'
+      - '+.minecraft.net'
+      - '+.minecraftshop.com'
+      - '+.mojang.com'
+      - '+.orithegame.com'
+      - '+.tellmewhygame.com'
+      - '+.wow.battlenet.com.cn'
+      - '+.worldofwarcraft.blizzard.com'
+      - '+.hearthstone.blizzard.com'
+      - '+.overwatch.blizzard.com'
+      - '+.diablo2.blizzard.com'
+      - '+.diablo3.blizzard.com'
+      - '+.diablo4.blizzard.com'
+      - '+.diabloimmortal.blizzard.com'
+      - '+.starcraft2.blizzard.com'
+      - '+.heroesofthestorm.blizzard.com'
+      - '+.warcraft3.blizzard.com'
+  ProxyRevise:
+    behavior: classical
+    type: inline
+    payload:
+      - 'DOMAIN-SUFFIX,linux.do'
+      - 'DOMAIN-SUFFIX,ajianpingce.com'
+      - 'DOMAIN-SUFFIX,liristys.com'
+      - 'DOMAIN-SUFFIX,sciencedirectassets.com'
+      - 'DOMAIN-SUFFIX,sciencedirect.com'
+      - 'DOMAIN-SUFFIX,anyrouter.top'
+      - 'DOMAIN-SUFFIX,surrit.com'
+      - 'DOMAIN,client-rapi-missav.recombee.com'
+      - 'DOMAIN-KEYWORD,zlibrary'
+      - 'IP-CIDR,179.255.0.0/16'
   Application_CN:
     behavior: classical
-    interval: 86400
-    format: yaml
     type: http
-    url: >-
-      https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/Application_CN.yaml
-    path: ./ruleset/Application_CN.yaml
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Application_CN.yaml
+    path: ./ruleset/build/Application_CN.yaml
+  Direct:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Direct.yaml
+    path: ./ruleset/build/Direct.yaml
+  China_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/China_Domain.yaml
+    path: ./ruleset/build/China_Domain.yaml
+  GamePlatform_Extra:
+    behavior: classical
+    type: inline
+    payload:
+      - 'DOMAIN-KEYWORD,epicgames'
+      - 'DOMAIN-KEYWORD,steambroadcast'
+      - 'DOMAIN-KEYWORD,steamstore'
+      - 'DOMAIN-KEYWORD,steamuserimages'
+  Game:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Game.yaml
+    path: ./ruleset/build/Game.yaml
+  Global_Domain:
+    behavior: domain
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Global_Domain.yaml
+    path: ./ruleset/build/Global_Domain.yaml
+  China:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/China.yaml
+    path: ./ruleset/build/China.yaml
+  GlobalMedia:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/GlobalMedia.yaml
+    path: ./ruleset/build/GlobalMedia.yaml
+  Global:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Global.yaml
+    path: ./ruleset/build/Global.yaml
+  Service_Delta:
+    behavior: classical
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Service_Delta.yaml
+    path: ./ruleset/build/Service_Delta.yaml
+  ChinaIP:
+    behavior: ipcidr
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
+    path: ./ruleset/ChinaIP-clean.yaml
 rules:
-  - DOMAIN-KEYWORD,jyq.,DIRECT
   - RULE-SET,LoopbackGuard,REJECT,no-resolve
   - RULE-SET,Lan,DIRECT,no-resolve
   - RULE-SET,Hijacking_DNS,Verizon
   - RULE-SET,Privacy_Domain,AdBlock
   - RULE-SET,Privacy,AdBlock
-  - RULE-SET,BlockRevise,AdBlock
   - RULE-SET,AdBlock,AdBlock
-  - RULE-SET,Hijacking,AdBlock
-  - RULE-SET,DirectRevise,DIRECT
-  - RULE-SET,Steam_Download,DIRECT
-  - RULE-SET,Game_Download,DIRECT
+  - RULE-SET,Block,AdBlock
+  - RULE-SET,Download_Domain,DIRECT
   - RULE-SET,Download,DIRECT
   - RULE-SET,PayPal,PayPal
-  - RULE-SET,AI_Process,OpenAI
-  - RULE-SET,OpenAI_Domain,OpenAI
-  - RULE-SET,Grok,OpenAI
-  - RULE-SET,Gemini,OpenAI
+  - RULE-SET,AI,OpenAI
   - RULE-SET,AI_Domain,OpenAI
   - RULE-SET,TikTok,Media
   - RULE-SET,Emby,Emby
-  - RULE-SET,Media_Domain,Media
+  - AND,((RULE-SET,Media_Domain),(NOT,((DOMAIN,edgedl.me.gvt1.com)))),Media
   - RULE-SET,Media_Client,Media,no-resolve
-  - AND,((RULE-SET,GlobalMedia_Domain),(NOT,((RULE-SET,Media_Exclude)))),Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
   - RULE-SET,Apple,Apple
@@ -644,7 +565,7 @@ rules:
   - RULE-SET,GlobalMedia,Media,no-resolve
   - RULE-SET,Global,GLOBAL
   - RULE-SET,Service_Delta,GLOBAL,no-resolve
-  - RULE-SET,ChinaIP_Extra,DIRECT,no-resolve
+  - IP-ASN,132203,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT
   - MATCH,FINAL

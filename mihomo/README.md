@@ -1,53 +1,83 @@
-# Mihomo
+# Mihomo 基础分流
 
-[config.yaml](config.yaml) 作为客户端和 Sub-Store 的基础配置。使用时补齐自己的节点或订阅，确保提供 `Verizon` 节点。`AUTO` 显示在 `DMIT` 正下方，使用 [Orz-3 的 Auto 图标](https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png)。它优先使用 `Verizon`，故障时切换到 `DMIT`。`FINAL` 默认直连。控制器密钥和代理认证信息请留在本机。
+[config.yaml](config.yaml) 是 Mihomo 和 Sub-Store 的共同入口。补齐自己的节点或订阅，确保有名为 `Verizon` 的节点和至少一个可用的 DMIT 备用节点。订阅凭据、控制器密钥和私钥留在本机。
 
-`DMIT` 按节点名匹配 `DMIT`、`V4` 或 `V6`，忽略大小写。请至少提供一个匹配的备用节点。若筛选结果为空，Mihomo 用 `REJECT` 替代默认的直连回退。Stash 转换方式见 [Stash 说明](../stash/README.md)。
+`AUTO` 在 `DMIT` 正下方，使用 [Orz-3 的 Auto 图标](https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png)。AUTO 优先使用 Verizon，故障时切换到 DMIT。DMIT 按节点名匹配 DMIT、V4 或 V6，忽略大小写，筛选为空时回退到 REJECT。FINAL 默认直连。
 
-仓库自有规则保存在 [rules/](rules/)，统一通过 `dev/mihomo/rules/` 加载。第三方集合保留各自的上游地址。新增本地文件时，在 `rule-providers` 声明来源、格式及行为，并在 `rules` 中引用。
+## 文件与更新
 
-## 服务分流
-
-Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUTO`。Google 策略组和匹配规则均位于 Apple 之前。
-
-`OpenAI` 策略组承接桌面 AI 进程和各项 AI 服务。Gemini 使用 blackmatrix7 上游规则，[Grok](rules/Grok.yaml) 使用从上游提取的域名子集。[AI 域名补充](rules/AI_Domain.yaml) 覆盖 Claude 网页及 Anthropic API、Google AI Studio、Gemini 补充接口和 Microsoft Copilot。上述规则优先于媒体、Google 与 Microsoft，通用登录和搜索仍按原有规则分流。
-
-[OpenAI 域名](rules/OpenAI_Domain.yaml) 选取 blackmatrix7 和 v2fly 的规则，覆盖 ChatGPT、登录、上传、静态资源及第三方依赖。Stripe、Auth0、Sentry 等按域名后缀匹配，其他应用访问这些域名也可能走 `OpenAI`。广告和隐私规则仍优先。此集合只匹配域名，不含 AS20473 或 IP 网段。来源和许可见文件注释。
-
-[桌面 AI 进程规则](rules/AI_Process.yaml)由主配置以 `AI_Process` classical 集合引用，统一进入 `OpenAI` 策略组，包含 Claude UDP 123 组合规则、Claude Code 和 Codex 的原生进程名。保持 `find-process-mode: strict`，更新主配置即可加载，规则适用于运行客户端的本机，按日志识别到的实际进程名匹配。旧 Node.js 安装需按独立路径补充 `PROCESS-PATH`，不启用通用 `node.exe` 分流。
-
-[DirectRevise](rules/DirectRevise.yaml) 通过一条后缀规则直连 `snssdk.com` 及其子域。广告和隐私拦截优先于直连修正及 TikTok 分流。普通 `googleapis.com` 请求由 Google 处理，Gemini 和 YouTube 专用接口优先匹配各自策略。
-
-Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后走 `Media` 策略组，默认使用 `AUTO`。该集合基于 blackmatrix7，并按 [v2fly 的 TikTok 集合](https://github.com/v2fly/domain-list-community/blob/master/data/tiktok)补充 CDN 与登录静态资源域，保留关键词和进程匹配，使用 `behavior: classical`。具体条目和来源见文件注释，上游许可证保存在 [licenses/](licenses/)。后续维护直接修改该文件。
-
-## 游戏平台和游戏
-
-`Steam` 显示在 `Game` 正上方，两组可独立选择出口。`Steam` 默认选用 `AUTO`，第二项为 `DIRECT`。`Game` 默认直连。
-
-| 策略 | 匹配范围 |
+| 入口 | 用途 |
 | --- | --- |
-| `DIRECT` | 先执行直连修正、[Steam 下载 CDN](rules/Steam_Download.yaml)、国内游戏下载和通用下载规则。指定直连的应用、`Direct` 和 `China_Domain` 也优先于两组。 |
-| `Steam` | [平台域名](rules/GamePlatform.yaml)和[关键词](rules/GamePlatform_Extra.yaml)，包括 Steam 商店、社区，以及 Epic、战网、GOG、EA、育碧、Rockstar、Riot、任天堂、PlayStation、Xbox 等平台服务。 |
-| `Game` | [游戏专属域名](rules/Game_Domain.yaml)优先于平台父域。其余游戏域名和 IP 由 blackmatrix7 的 [Game](https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Clash/Game/Game.yaml) 集合匹配，例如 Dota 2、Apex、英雄联盟等。 |
+| [config.yaml](config.yaml) | 主配置、DNS、策略组、内置规则和匹配顺序。保持无注释，保留 DNS 值中的 `#DIRECT` 和 `#PROXY` |
+| [sources.yaml](sources.yaml) | 上游仓库、分支、许可文件和每个输入的行为类型与相对路径 |
+| [policy.yaml](policy.yaml) | 自用关键词、业务增补、精选子集和广告排除范围 |
+| [build.py](build.py) · [routing.py](routing.py) | 下载、解析、合并、去重和分类 |
+| [sources.lock.json](sources.lock.json) | 两个上游的提交号、输入和成品的 SHA-256 与条目数 |
+| [rules/build/](rules/build/) | 生成的 27 份订阅成品，包含 AdBlock.txt 和 26 份 YAML |
+| [validate.py](validate.py) · [test_routing.py](test_routing.py) | 离线检查成品、主配置引用、分流样例与失败处理 |
 
-`DirectRevise` 保留原有的 Steam 云存储、`cm.steampowered.com`、`steamserver.net`、Valve 网段和 AS32590 直连。商店或游戏连接命中这些地址时仍会直连。微软通用登录继续走 `Microsoft`，Xbox 平台和 Minecraft 域名分别交给 `Steam` 和 `Game`，均服从前面的直连规则。
+Mihomo 使用 27 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml)。另有六组稳定规则内置在主配置里。Stash 转换移除 Windows 应用组，原位展开污染地址网段，保留 27 份远程分流文件。详细操作见 [Stash 说明](../stash/README.md)。
 
-本地平台和游戏子集按 blackmatrix7 的 Game 规则整理，更新时手动核对，来源和许可见各文件注释。按域名和 IP 分流，不按启动器进程整体匹配。游戏与商店共用同一主机时，单靠域名无法区分请求用途。
+首次迁移时先发布 `dev/mihomo/rules/build/` 对应的成品，再切换主配置。新缓存位于 `./ruleset/build/`。旧的 [rules/](rules/) 顶层 YAML 保留给尚未更新主配置的客户端，并保留历史来源说明。改这些兼容文件不会改变新构建。首次切换和内置规则变更后刷新主配置，Stash 重新执行 Sub-Store 文件处理。只改远程集合时可按客户端的更新周期刷新。
 
-## 匹配顺序
+## 按业务修改
 
-[主配置](config.yaml) 的 `rules` 从上到下匹配，策略组的显示顺序不影响分流。
+分流以第一条命中的规则为准。即使出口相同，前置与后置集合的优先级、DNS 引用和 `no-resolve` 也可能不同。
 
-1. 自用域名、回环保护、局域网和公网污染地址检测。
-2. 隐私、广告、直连修正和下载规则。
-3. PayPal、AI、TikTok、Emby、媒体和厂商服务。媒体先匹配本地域名及进程，再从上游域名集合中排除共享域名。
-4. 代理修正、桌面应用、直连规则和国内域名，随后匹配游戏与平台规则。
-5. 国外域名、国内综合补充、媒体与服务补充、国内 IP 和兜底。
+| 顺序 | 生效范围与维护入口 |
+| --- | --- |
+| 1. 本机和局域网 | `LoopbackGuard` 仅拒绝再次访问本机代理端口的连接，修改 mixed-port 时同步端口。`lan` 中的 `DOMAIN-KEYWORD,jyq.` 与上游合并，由 Lan 直连。保留关键词结尾的点。Hijacking_DNS 只检查已知公网污染地址并走 Verizon，仍允许解析 |
+| 2. 隐私与广告 | Privacy_Domain、Privacy、AdBlock、Block 按顺序匹配。`block` 维护额外拦截关键词。隐私集合继续参与 Fake IP 过滤 |
+| 3. 优先直连和下载 | `download` 与上游 GameDownloadCN、Download 拆分为 Download_Domain 和 Download。保留 snssdk.com、Steam 云存储、下载 CDN、Valve 网段及 AS32590 的直连范围。两个集合和国内域名使用国内直连 DoH |
+| 4. 支付和 AI | PayPal 独立。`ai_domains`、`ai_processes` 和 Gemini 生成 AI_Domain、AI，匹配 OpenAI、Claude、Grok、Gemini、Copilot 等。保留原第三方依赖和 Claude UDP 123 组合规则，不包含 AS20473 或旧 IP 段。进程匹配使用 strict，不接管通用 Node.js 进程 |
+| 5. 媒体及厂商 | `tiktok` 先于 Emby，保留广告优先级。先用 `media_exclude` 过滤上游共享父域，再加入 `media_domains` 中的专用主机。主配置单独排除 edgedl.me.gvt1.com，保留其他 gvt1.com 媒体匹配。`media_clients` 维持前置，GlobalMedia 维持后置。Google、Apple、Microsoft 依次匹配 |
+| 6. 代理和国内直连 | 内置 ProxyRevise 先于 `windows`、Direct 和 China_Domain。后者仍参与 DNS 和 Fake IP 过滤。节点地址只保留必要的范围信息 |
+| 7. 游戏 | Microsoft 排除 GamePlatform 和 Game_Domain。Game_Domain 优先处理平台父域下的具体游戏，`platforms` 和内置 GamePlatform_Extra 匹配平台并走 Steam，其他游戏走 Game。Steam 默认 AUTO、第二项 DIRECT，Game 默认 DIRECT |
+| 8. 通用规则及兜底 | 依次处理 Global_Domain、China、GlobalMedia、Global 和 `services` 产生的 Service_Delta。ASN 132203 直连位于 ChinaIP 前，再匹配 GEOIP,CN，最终 MATCH,FINAL |
 
-`DirectRevise`、`ProxyRevise`、`BlockRevise` 分别用于直连、代理和拦截修正。`DirectRevise` 位于广告和隐私拦截之后，其中五条精确域名规则用于 Steam 云存储与 GlobalSign 证书检查。`ProxyRevise` 位于微软服务之后，节点地址范围保留到 `179.255.0.0/16`，不记录完整主机地址。
+### 五项广告与隐私排除
 
-[Hijacking_DNS](rules/Hijacking_DNS.yaml)只包含公网污染地址信号，放在 `Lan` 后、宽泛国内直连前，并交给 `Verizon`。如需经 DMIT 中转，在节点订阅里配置 `dialer-proxy`。`Lan` 使用 `no-resolve`，污染地址检测仍允许解析。该集合不能识别所有 HTTP 注入或未来新增的污染地址，不能保证所有网站均可访问。
+修改 `policy.yaml` 的 `block_exclusions`。构建时检查所有拦截输入，不为某个应用添加单独放行集合。未命中前置规则的目标域名继续匹配 AI_Domain，其他应用访问这些域名也会走相同策略。
 
-Mihomo 的直连 DNS 遵循 `nameserver-policy`。既有国内域名和下载集合继续使用国内 DoH 直连，其余默认通过代理访问 Google/Cloudflare DoH，避免直连出口用独立国内解析器再次查询境外域名。`ChinaIP` 使用 MetaCubeX 的纯 CIDR 集合，ASN `132203` 由 [ChinaIP_Extra](rules/ChinaIP_Extra.yaml) 以 classical 规则补充，并保留在 IP 分流阶段。Stash 转换脚本单独处理 DNS。
+| 类型 | 范围 |
+| --- | --- |
+| `exact` | 只排除 `o33249.ingest.sentry.io` 和 `browser-intake-datadoghq.com` 本身 |
+| `suffix` | 排除 `events.statsigapi.net`、`featuregates.org`、`segment.io` 及任意层级子域 |
 
-[LoopbackGuard](rules/LoopbackGuard.yaml) 位于局域网放行之前，只拒绝通过代理再次访问本机代理端口的请求，防止嵌套连接回到核心自身，其他本机服务和普通代理请求不受影响。修改 `mixed-port` 时应同步调整集合中的端口，`no-resolve` 保证此检查不会额外触发 DNS 解析。
+如果上游拦截了更宽的父域，构建器删除原宽规则，在 Block 里生成剩余的拦截条件。例如 `api.segment.io` 和 `api.events.statsigapi.net` 进入 OpenAI，`api.statsigapi.net`、`statsigapi.net` 本身和 `api.browser-intake-datadoghq.com` 仍走 AdBlock。不能用文本替换或整段删父域代替。
+
+子域名也可能匹配隐私或广告关键词。构建时给 Privacy 和 Block 的关键词加上三个后缀排除条件。例如 `analytics.segment.io` 走 OpenAI，`analytics.example` 仍被拦截。
+
+Privacy_Domain 与 AdBlock 各自保留其余条目，避免把全部广告域名引入 DNS 过滤器。移除隐私匹配后，若没有其他过滤项，相关主机会恢复使用 Fake IP，包括此前由关键词命中的子域。解析器选择与是否分配 Fake IP 分别验证。
+
+## 构建、验证和回退
+
+在仓库根目录使用 Python 3.11+、PyYAML 6 和 Node.js 22。首次本地构建缺少缓存时会下载锁定提交。仅验证已生成文件无需外网。
+
+```powershell
+python -B mihomo/validate.py
+python -B -m unittest discover -s mihomo -p 'test_*.py'
+python -B -m unittest discover -s stash/tests -p 'test_layout.py'
+```
+
+| 任务 | 命令 |
+| --- | --- |
+| 按锁定版本重新构建 | `python -B mihomo/build.py` |
+| 主动刷新两个上游的版本 | `python -B mihomo/build.py --refresh` |
+| 用本地已校验的缓存重建并比对，不写成品 | `python -B mihomo/build.py --offline --check` |
+| 对照锁定版本检查，缺缓存时可下载 | `python -B mihomo/build.py --check` |
+
+原始输入缓存在忽略的 `mihomo/.cache/`。下载、格式、条目数量、精选平台归类或关键分流检查失败时，检查报错与上游变化，保留上一次有效成品。通过校验后才替换成品与锁文件。若已发布版本出现问题，按同一提交恢复成品及锁文件，涉及清单或主配置变更时一起回退对应输入。
+
+[分流工作流](../.github/workflows/update-mihomo-rules.yml) 支持手动运行、dev 输入变更和每日 UTC 00:17 调度。按 [GitHub Actions 触发条件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)，定时和手动运行需要将工作流文件部署到默认分支 main。任务明确检出 dev，只有成品变化才提交规则目录与锁文件，不更新 Stash 插件。切换分支或实际部署前检查触发范围和写入权限。
+
+静态域名探针只验证域名匹配路径。涉及优先级、IP、进程和 DNS 的变更，还需使用隔离内核、模拟解析器或实际客户端检查，不能从转换结果推断手机端体验。
+
+## 来源与许可
+
+- [blackmatrix7 / ios_rule_script](https://github.com/blackmatrix7/ios_rule_script) 的 Clash 分流集合及精选规则，保留 [GPL-2.0](licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt)。
+- [Cats-Team / AdRules](https://github.com/Cats-Team/AdRules) 的 [域名集合](https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules_domainset.txt)，保留项目 [0BSD 许可文本](licenses/Cats-Team-AdRules-0BSD.txt)。来源分支为 main，项目的 [LICENSE](https://github.com/Cats-Team/AdRules/blob/script/LICENSE) 在 script 分支。
+- [v2fly / domain-list-community](https://github.com/v2fly/domain-list-community) 的部分 AI 和 TikTok 补充，保留 [MIT](licenses/v2fly-domain-list-community-MIT.txt)。原始来源定位见 [OpenAI](rules/OpenAI_Domain.yaml)、[AI](rules/AI_Domain.yaml)、[Grok](rules/Grok.yaml)、[TikTok](rules/TikTok.yaml) 和 [媒体](rules/Media_Domain.yaml) 等迁移前文件。
+- [MetaCubeX / meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) 提供独立 ChinaIP 及相关地理数据。
+
+仅供个人使用，不用于商业用途。第三方资源按各自的许可和授权使用。
