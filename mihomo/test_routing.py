@@ -11,7 +11,7 @@ import yaml
 
 import build
 from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, compile_global, compile_media,
-                     compile_microsoft, domain_hits, filename, load, parse_rules, split_rules,
+                     compile_microsoft, domain_hits, emby_conditions, filename, load, parse_rules, split_rules,
                      subtract_domains)
 from validate import match_condition
 
@@ -82,10 +82,29 @@ class RuleTests(unittest.TestCase):
                          'analytics.browser-intake-datadoghq.com', 'analytics.statsigapi.net'):
                 self.assertTrue(match_condition(rules[0], host))
 
+    def test_policy_providers(self):
+        policy = load(ROOT / 'policy.yaml')
+        providers = load(ROOT / 'config.yaml')['rule-providers']
+        for name, key, behavior in [('Hijacking_DNS', 'hijacking_dns', 'ipcidr'),
+                                    ('ProxyRevise', 'proxy_revise', 'classical'),
+                                    ('Game_Domain', 'game_domains', 'domain')]:
+            with self.subTest(name=name):
+                self.assertEqual(providers[name]['behavior'], behavior)
+                self.assertEqual(load(DIST / filename(name))['payload'], policy[key])
+        self.assertIn('240e:5a:2003:3131::41/128', policy['hijacking_dns'])
+        self.assertIn('IP-CIDR,179.255.0.0/16', policy['proxy_revise'])
+
+    def test_emby_conditions_follow_main_rules(self):
+        rules = load(ROOT / 'config.yaml')['rules']
+        self.assertEqual(emby_conditions(rules), ['DOMAIN-KEYWORD,emby', 'DOMAIN-KEYWORD,jellyfin'])
+        for invalid in ([], ['RULE-SET,Emby,Emby'], ['DOMAIN-KEYWORD,,Emby']):
+            with self.assertRaises(ValueError):
+                emby_conditions(invalid)
+
     def test_media_priority_and_no_resolve(self):
         policy = load(ROOT / 'policy.yaml')
         cfg = load(ROOT / 'config.yaml')
-        emby = cfg['rule-providers']['Emby']['payload']
+        emby = emby_conditions(cfg['rules'])
         extra = load(DIST / filename('Media_Extra'))['payload']
         domains = set(load(DIST / filename('Media_Domain'))['payload'])
         self.assertIn('RULE-SET,Media_Extra,Media,no-resolve', cfg['rules'])
@@ -113,9 +132,8 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(any(match_condition(x, 'edgedl.me.gvt1.com') for x in extra))
 
     def test_microsoft_game_exclusions(self):
-        cfg = load(ROOT / 'config.yaml')
         platforms, keywords = split_rules(load(DIST / filename('GamePlatform'))['payload'])
-        games = platforms + cfg['rule-providers']['Game_Domain']['payload']
+        games = platforms + load(DIST / filename('Game_Domain'))['payload']
         domains, rest = split_rules(load(DIST / filename('Microsoft'))['payload'])
         self.assertTrue(rest)
         for entry in games:
@@ -183,7 +201,6 @@ class RuleTests(unittest.TestCase):
         for source in sources.values():
             self.assertTrue((ROOT / source['license']).is_file())
             self.assertRegex(lock['revisions'][source['repository']], '^[a-f0-9]{40}$')
-        cfg = load(ROOT / 'config.yaml')
         policy = load(ROOT / 'policy.yaml')
         platform = load(DIST / filename('GamePlatform'))['payload']
         domains, keywords = split_rules(platform)
@@ -191,7 +208,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(keywords, ['DOMAIN-KEYWORD,' + x for x in policy['platform_keywords']])
         game = set(load(DIST / 'Game.yaml')['payload'])
         self.assertTrue(game.isdisjoint(platform))
-        self.assertTrue(game.isdisjoint(as_rule(x) for x in cfg['rule-providers']['Game_Domain']['payload']))
+        self.assertTrue(game.isdisjoint(as_rule(x) for x in policy['game_domains']))
         self.assertTrue(set(policy['media_domains']) <= set(load(DIST / filename('Media_Domain'))['payload']))
         self.assertTrue(set(policy['ai_domains']) <= set(load(DIST / 'AI_Domain.yaml')['payload']))
         self.assertTrue(set(policy['ai_processes']) <= set(load(DIST / 'AI.yaml')['payload']))

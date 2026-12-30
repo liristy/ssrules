@@ -200,6 +200,14 @@ def compile_blocks(upstream, policy):
     return out
 
 
+def emby_conditions(rules):
+    conditions = [rule.removesuffix(',Emby') for rule in rules if rule.endswith(',Emby')]
+    require(conditions and all(x.startswith('DOMAIN-KEYWORD,') for x in conditions), 'Review Emby priority')
+    for condition in conditions:
+        check_rule(condition)
+    return conditions
+
+
 def compile_media(source, policy, emby):
     # Filter shared parents before restoring individual streaming hosts.
     shared = policy['media_exclude']
@@ -219,7 +227,6 @@ def compile_media(source, policy, emby):
     domains = subtract_domains(media + policy['media_domains'],
                                {'exact': exact, 'suffix': []}, residual)
     # TikTok wins over Emby. Other media clients and partial suffixes must yield to Emby.
-    require(emby and all(x.startswith('DOMAIN-KEYWORD,') for x in emby), 'Review Emby priority')
     require(all(x.startswith(('DOMAIN,', 'DOMAIN-SUFFIX,', 'DOMAIN-KEYWORD,', 'PROCESS-NAME,'))
                 for x in policy['tiktok']), 'Review TikTok no-resolve behavior')
     clients = any_rule(policy['media_clients'])
@@ -258,11 +265,13 @@ def compile_global(rules, domains, services):
     return unique(merged)
 
 
-def compile_rules(upstream, policy, providers):
+def compile_rules(upstream, policy, rules):
     out = dict(upstream)
     out.update(compile_blocks(upstream, policy))
     out.pop('Hijacking')
     out['Lan'] = policy['lan'] + upstream['Lan']
+    out['Hijacking_DNS'] = policy['hijacking_dns']
+    out['ProxyRevise'] = policy['proxy_revise']
     out['Download_Domain'], out['Download'] = split_rules(
         policy['download'] + out.pop('Game_Download') + upstream['Download'])
     gemini, extra = split_rules(out.pop('Gemini'))
@@ -270,7 +279,7 @@ def compile_rules(upstream, policy, providers):
     out['AI'] = policy['ai_processes'] + extra
     out['Application_CN'] = policy['windows']
     out['Media_Domain'], out['Media_Extra'] = compile_media(
-        out.pop('GlobalMedia_Domain'), policy, providers['Emby']['payload'])
+        out.pop('GlobalMedia_Domain'), policy, emby_conditions(rules))
 
     # The hand-picked platform classification is stable. Unknown new titles stay in Game.
     platforms = policy['platforms']
@@ -278,9 +287,10 @@ def compile_rules(upstream, policy, providers):
     require(set(platform_rules) <= set(upstream['Game']), 'Game removed a platform rule, review classification')
     out['GamePlatform'] = platform_rules + ['DOMAIN-KEYWORD,' + x for x in policy['platform_keywords']]
     # Microsoft's original exceptions are domain-only, even when a platform keyword matches.
-    out['Microsoft'] = compile_microsoft(upstream['Microsoft'], platforms + providers['Game_Domain']['payload'])
+    out['Game_Domain'] = policy['game_domains']
+    out['Microsoft'] = compile_microsoft(upstream['Microsoft'], platforms + out['Game_Domain'])
     selected = set(out['GamePlatform'])
-    selected.update(as_rule(x) for x in providers['Game_Domain']['payload'])
+    selected.update(as_rule(x) for x in out['Game_Domain'])
     out['Game'] = [x for x in upstream['Game'] if x not in selected]
     out['Global'] = compile_global(upstream['Global'], upstream['Global_Domain'], policy['services'])
     return {key: unique(rows) for key, rows in out.items()}

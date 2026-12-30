@@ -142,6 +142,10 @@
       "count": 205,
       "sha256": "200e7ba0584b9e7e74363fad79770de9f388c5c436f3a09fa9707a32fc9bcc11"
     },
+    "Game_Domain.yaml": {
+      "count": 20,
+      "sha256": "625df386576aec993e1238e0a49dff3aadc92153422eee0d8a1782dcbc9d6540"
+    },
     "Global.v2.yaml": {
       "count": 380,
       "sha256": "bf4b21bc3dc25b9abb73ff80de15d051e6b83a9a52e12695a41bc9babbc2dc68"
@@ -157,6 +161,10 @@
     "Google.yaml": {
       "count": 701,
       "sha256": "c09a9bb377e3333107dc48b783f74b13151bee3dbfed5342906f485e26d1894c"
+    },
+    "Hijacking_DNS.yaml": {
+      "count": 14,
+      "sha256": "ac8c0c1ddce4d0a9d72ad226650d9aaae13e751180d488a26ae05786764a7f12"
     },
     "Lan.yaml": {
       "count": 143,
@@ -185,6 +193,10 @@
     "Privacy_Domain.yaml": {
       "count": 39913,
       "sha256": "ac25c617a2b01de3f5b58848d3426ead54237060b3e9517e86062a22caf568ff"
+    },
+    "ProxyRevise.yaml": {
+      "count": 10,
+      "sha256": "db29f5e67bebf8659325dc66b0919c7fa9fc2161de8a91cb9c707292de74c8bb"
     }
   },
   "revisions": {

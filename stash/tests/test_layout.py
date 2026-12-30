@@ -37,13 +37,10 @@ class LayoutTests(unittest.TestCase):
         providers = config['rule-providers']
         references = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(config['rules'])))
         self.assertEqual(set(providers), references)
-        local, inline, external = set(), set(), set()
+        local, external = set(), set()
         for name, provider in providers.items():
-            if provider['type'] == 'inline':
-                self.assertTrue(provider['payload'], name)
-                self.assertNotIn('url', provider)
-                inline.add(name)
-                continue
+            self.assertEqual(provider['type'], 'http', name)
+            self.assertNotIn('payload', provider)
             url = provider.get('url', '')
             if not url.startswith(RAW):
                 external.add(name)
@@ -57,18 +54,20 @@ class LayoutTests(unittest.TestCase):
             self.assertTrue(payload, path)
             local.add(file)
         self.assertEqual(external, {'ChinaIP'})
-        self.assertEqual(inline, {'LoopbackGuard', 'Emby', 'Hijacking_DNS', 'ProxyRevise', 'Game_Domain'})
         self.assertTrue({'Service_Delta', 'GamePlatform_Extra'}.isdisjoint(providers))
         legacy = {'Microsoft.yaml', 'Media_Domain.yaml', 'Media_Client.yaml', 'TikTok.yaml',
                   'GamePlatform.yaml', 'Global.yaml', 'Service_Delta.yaml'}
         self.assertEqual(local | legacy, {p.name for p in (ROOT / 'mihomo/rules/build').iterdir()})
         self.assertTrue(local.isdisjoint(legacy))
-        self.assertEqual(len(local), 25)
-        self.assertEqual(len(config['rules']), 33)
+        self.assertEqual(len(local), 28)
+        self.assertEqual(len(config['rules']), 35)
         self.assertNotIn('IP-ASN,132203,DIRECT,no-resolve', config['rules'])
         self.assertEqual(built('Lan').count('DOMAIN-KEYWORD,jyq.'), 1)
-        self.assertEqual(config['rules'][:3], ['RULE-SET,LoopbackGuard,REJECT,no-resolve',
-                         'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
+        port = config['mixed-port']
+        self.assertEqual(config['rules'][:4], [
+            f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT',
+            f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128,no-resolve)),REJECT',
+            'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'])
         self.assertIn('rule-set:Download_Domain,Download', config['dns']['nameserver-policy'])
 
     def test_openai_domain_scope(self):
@@ -124,7 +123,7 @@ class LayoutTests(unittest.TestCase):
             'i.snssdk.com', 'mcs.snssdk.com', 'data.bilibili.com',
             'mssdk.bytedance.com', '+.volceapplog.com',
         }))
-        proxy = load('mihomo/config.yaml')['rule-providers']['ProxyRevise']['payload']
+        proxy = built('ProxyRevise')
         self.assertNotIn('DOMAIN-SUFFIX,googleapis.com', proxy)
 
     def test_mihomo_game_routing(self):
@@ -153,7 +152,7 @@ class LayoutTests(unittest.TestCase):
         self.assertIn('IP-ASN,32590', built('Download'))
         self.assertIn('+.cm.steampowered.com', built('Download_Domain'))
         platform = built('GamePlatform')
-        titles = config['rule-providers']['Game_Domain']['payload']
+        titles = built('Game_Domain')
         self.assertTrue({'DOMAIN-SUFFIX,steampowered.com', 'DOMAIN-SUFFIX,steamcommunity.com',
                          'DOMAIN-SUFFIX,xbox.com', 'DOMAIN,gog.salesmanago.com',
                          'DOMAIN-KEYWORD,epicgames', 'DOMAIN-KEYWORD,steambroadcast',
@@ -174,6 +173,7 @@ class LayoutTests(unittest.TestCase):
             self.assertTrue((ROOT / path).is_file(), path)
         inputs = {'base': config, 'downloads': {
             MAIN + 'stash/features.stoverride': features,
+            MAIN + 'mihomo/rules/build/Hijacking_DNS.yaml': {'payload': built('Hijacking_DNS')},
         }}
         script = """
         const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
@@ -196,14 +196,18 @@ class LayoutTests(unittest.TestCase):
           assert(!output['rule-providers'].Hijacking_DNS);
           assert(!output['rule-providers'].Application_CN);
           const providers = Object.values(output['rule-providers']);
-          assert.equal(providers.filter(p => p.type === 'http').length, 25);
-          assert.equal(providers.filter(p => p.type === 'inline').length, 4);
-          const [features] = Object.values(downloads);
-          assert.equal(output.rules.length, features.rules.length + 47);
+          assert.equal(providers.length, 27);
+          assert(providers.every(p => p.type === 'http' && !('payload' in p)));
+          const features = downloads[vm.runInContext('STASH_PLUGIN_URL', ctx)];
+          const hijacking = downloads[base['rule-providers'].Hijacking_DNS.url];
+          assert.equal(output.rules.length, features.rules.length + 49);
           const lan = output.rules.indexOf('RULE-SET,Lan,DIRECT,no-resolve');
           assert(lan > 0);
-          assert.equal(output.rules[lan-1], 'RULE-SET,LoopbackGuard,REJECT,no-resolve');
-          assert.equal(output.rules[lan+1], 'IP-CIDR,' + base['rule-providers'].Hijacking_DNS.payload[0] + ',Verizon');
+          assert.deepEqual(output.rules.slice(lan-2, lan), base.rules.slice(0, 2));
+          const cidrs = hijacking.payload.map(ip => (ip.includes(':') ? 'IP-CIDR6,' : 'IP-CIDR,') + ip + ',Verizon');
+          assert.deepEqual(output.rules.slice(lan+1, lan+1+cidrs.length), cidrs);
+          assert.equal(output.rules[lan+1+cidrs.length], 'RULE-SET,Privacy_Domain,AdBlock');
+          assert.equal(output.rules[output.rules.indexOf('RULE-SET,Direct,DIRECT')-1], 'RULE-SET,ProxyRevise,Global');
           assert.deepEqual(output['rule-providers'].AdBlock, base['rule-providers'].AdBlock);
           const names = output['proxy-groups'].map(group => group.name);
           const auto = output['proxy-groups'].find(group => group.name === 'AUTO');
@@ -230,9 +234,10 @@ class LayoutTests(unittest.TestCase):
           assert.deepEqual(aiRules(output.rules), aiRules(base.rules));
           const media = output.rules.indexOf('RULE-SET,Media_Extra,Media,no-resolve');
           assert(media > output.rules.indexOf('RULE-SET,AI_Domain,OpenAI'));
-          assert.deepEqual(output.rules.slice(media+1, media+3), ['RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media']);
+          assert.deepEqual(output.rules.slice(media+1, media+4),
+            ['DOMAIN-KEYWORD,emby,Emby', 'DOMAIN-KEYWORD,jellyfin,Emby', 'RULE-SET,Media_Domain,Media']);
           assert(output.rules.includes('RULE-SET,Microsoft,Microsoft'));
-          for (const key of ['Media_Extra', 'Media_Domain', 'Microsoft', 'GamePlatform', 'Global']) {
+          for (const key of ['Media_Extra', 'Media_Domain', 'Microsoft', 'Game_Domain', 'GamePlatform', 'ProxyRevise', 'Global']) {
             assert.deepEqual(output['rule-providers'][key], base['rule-providers'][key]);
           }
           assert(!output['rule-providers'].Service_Delta && !output['rule-providers'].GamePlatform_Extra);
@@ -252,6 +257,16 @@ class LayoutTests(unittest.TestCase):
           assert(output.http.mitm.includes('weatherkit.apple.com'));
           await ctx.operator(input);
           assert.equal(first === input.$content, true, 'second pass changed the output');
+          const old = structuredClone(base);
+          old['rule-providers'].Hijacking_DNS = {type: 'inline', behavior: 'ipcidr', payload: hijacking.payload};
+          const fromOld = {$content: JSON.stringify(old)};
+          await ctx.operator(fromOld);
+          assert.deepEqual(JSON.parse(fromOld.$content), output);
+          const original = JSON.stringify(base);
+          const offline = {$content: original};
+          delete downloads[base['rule-providers'].Hijacking_DNS.url];
+          await assert.rejects(ctx.operator(offline), /Hijacking_DNS/);
+          assert.equal(offline.$content, original);
         })().catch(err => {console.error(err.message); process.exitCode = 1;});
         """
         subprocess.run(['node', '-e', script], cwd=ROOT, input=json.dumps(inputs).encode(), check=True)

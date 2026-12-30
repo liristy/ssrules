@@ -4,7 +4,7 @@ import re
 from hashlib import sha256
 from ipaddress import ip_address, ip_network
 
-from routing import (BASE_URL, DIST, LEGACY, LOCK, ROOT, domain_hits, filename, load,
+from routing import (BASE_URL, DIST, LEGACY, LOCK, ROOT, domain_hits, emby_conditions, filename, load,
                      operands, parse_rules, require, split_rules, within)
 
 
@@ -49,6 +49,8 @@ def check_routes(config, rows):
             parts = rule.removesuffix(',no-resolve').split(',')
             if parts[0] == 'MATCH':
                 return parts[-1]
+            if parts[0] == 'DOMAIN-KEYWORD' and parts[1].lower() in host:
+                return parts[-1]
             if parts[0] == 'RULE-SET' and matches(parts[1], host):
                 return parts[-1]
 
@@ -76,7 +78,8 @@ def check_routes(config, rows):
                   'cdn-steamstore.example', 'cdn-steamuserimages.example'],
         'Game': ['www.dota2.com', 'worldofwarcraft.blizzard.com', 'minecraft.net',
                  'onedrive.minecraft.net'],
-        'GLOBAL': ['edgedl.me.gvt1.com', 'sample.cloudfront.net', 'gitter.im',
+        'GLOBAL': ['linux.do', 'sub.linux.do', 'client-rapi-missav.recombee.com', 'zlibrary.example',
+                   'edgedl.me.gvt1.com', 'sample.cloudfront.net', 'gitter.im',
                    'jetbrains.io', 'packagecontrol.io', 'vercel.link', 'api.imem.app'],
         'Google': ['www.google.com'], 'Apple': ['www.icloud.com'],
     }
@@ -97,13 +100,22 @@ def check_outputs(directory=DIST, lock=None):
     refs = set(re.findall(r'RULE-SET,([^,)]+)', '\n'.join(rules)))
     require(refs == set(providers), f'Provider reference mismatch: {refs ^ set(providers)}')
     start = rules.index('RULE-SET,AI_Domain,OpenAI') + 1
-    require(rules[start:start+7] == [
-        'RULE-SET,Media_Extra,Media,no-resolve', 'RULE-SET,Emby,Emby', 'RULE-SET,Media_Domain,Media',
+    emby = [x + ',Emby' for x in emby_conditions(rules)]
+    require(rules[start:start+6+len(emby)] == [
+        'RULE-SET,Media_Extra,Media,no-resolve', *emby, 'RULE-SET,Media_Domain,Media',
         'RULE-SET,Google,Google', 'RULE-SET,Apple_Domain,Apple', 'RULE-SET,Apple,Apple',
         'RULE-SET,Microsoft,Microsoft'], 'Media or vendor precedence changed')
-    require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules), 'Review main rule logic')
-    require(rules[:3] == ['RULE-SET,LoopbackGuard,REJECT,no-resolve', 'RULE-SET,Lan,DIRECT,no-resolve',
-                          'RULE-SET,Hijacking_DNS,Verizon'], 'Check loopback and LAN precedence')
+    port = config['mixed-port']
+    require(rules[:4] == [
+        f'AND,((DST-PORT,{port}),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT',
+        f'AND,((DST-PORT,{port}),(IP-CIDR6,::1/128,no-resolve)),REJECT',
+        'RULE-SET,Lan,DIRECT,no-resolve', 'RULE-SET,Hijacking_DNS,Verizon'],
+        'Check loopback addresses, mixed-port and LAN precedence')
+    require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules[2:]), 'Review main rule logic')
+    start = rules.index('RULE-SET,Microsoft,Microsoft') + 1
+    require(rules[start:start+4] == ['RULE-SET,ProxyRevise,GLOBAL', 'RULE-SET,Application_CN,DIRECT',
+                                    'RULE-SET,Direct,DIRECT', 'RULE-SET,China_Domain,DIRECT'],
+            'Check priority proxy and domestic direct rules')
     require({'Service_Delta', 'GamePlatform_Extra'}.isdisjoint(refs), 'Obsolete provider reference')
     require(all(providers[k]['behavior'] == 'classical' for k in ('GamePlatform', 'Global')),
             'Merged providers require classical rules')
@@ -122,29 +134,25 @@ def check_outputs(directory=DIST, lock=None):
     files, paths, content = set(), set(), {}
     for name, provider in providers.items():
         behavior = provider['behavior']
-        if provider['type'] == 'inline':
-            payload = json.dumps({'payload': provider['payload']}).encode()
-        elif name == 'ChinaIP':
+        require(provider['type'] == 'http' and 'payload' not in provider, f'{name}: expected remote rules')
+        if name == 'ChinaIP':
             require(behavior == 'ipcidr' and provider['url'] ==
                     'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml',
                     'Unexpected ChinaIP source')
             continue
-        else:
-            fmt = 'text' if name == 'AdBlock' else 'yaml'
-            file = filename(name)
-            require(provider['type'] == 'http' and provider['format'] == fmt and
-                    provider['url'] == BASE_URL + file and
-                    provider['path'] == './ruleset/build/' + file, f'{name}: bad location or format')
-            require(provider['path'] not in paths, f'Duplicate cache path: {name}')
-            paths.add(provider['path'])
-            files.add(file)
-            payload = (directory / file).read_bytes()
-            record = lock['outputs'][file]
-            require(sha256(payload).hexdigest() == record['sha256'], f'{file}: content mismatch')
+        fmt = 'text' if name == 'AdBlock' else 'yaml'
+        file = filename(name)
+        require(provider['format'] == fmt and provider['url'] == BASE_URL + file and
+                provider['path'] == './ruleset/build/' + file, f'{name}: bad location or format')
+        require(provider['path'] not in paths, f'Duplicate cache path: {name}')
+        paths.add(provider['path'])
+        files.add(file)
+        payload = (directory / file).read_bytes()
+        record = lock['outputs'][file]
+        require(sha256(payload).hexdigest() == record['sha256'], f'{file}: content mismatch')
         values = parse_rules(payload, name, behavior, name == 'AdBlock')
         require(len(values) == len(set(values)), f'{name}: duplicate rows')
-        if provider['type'] == 'http':
-            require(record['count'] == len(values), f'{name}: size mismatch')
+        require(record['count'] == len(values), f'{name}: size mismatch')
         content[name] = values
     actual = {p.name for p in directory.iterdir() if not (directory != DIST and p.name == LOCK.name)}
     if directory == DIST:
@@ -152,8 +160,6 @@ def check_outputs(directory=DIST, lock=None):
         actual -= LEGACY
     require(files == actual == set(lock['outputs']), 'Check missing or obsolete artifacts')
     require('DOMAIN-KEYWORD,jyq.' in content['Lan'], 'Missing personal LAN keyword')
-    require(all(f"(DST-PORT,{config['mixed-port']})" in x for x in content['LoopbackGuard']),
-            'Loopback guard and mixed-port differ')
     require(not any(x.startswith('IP-') for x in content['AI']), 'Unexpected IP rule in AI')
     require(set(content['AI_Domain']).isdisjoint({'+.cloudflare.net', '+.azureedge.net',
             '+.livekit.cloud', '+.arkoselabs.com', '+.browser-intake-datadoghq.com'}),

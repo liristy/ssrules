@@ -29,9 +29,9 @@
 
 在 Sub-Store 的**文件处理**中使用 [stash_override.js](https://raw.githubusercontent.com/liristy/ssrules/main/stash/stash_override.js)，不要放到节点操作。脚本在两种模式下均保留用户原有的证书和自定义脚本。默认模式下通用 QUIC 和 UDP 443 拦截放在基础分流之后、兜底之前，天气插件的特定 QUIC 规则单独保留。
 
-转换[本仓库基础分流](../mihomo/README.md)时，脚本移除 Windows 专用的 `Application_CN`，读取内置 `Hijacking_DNS` 并在原位置展开网段，保留其余四个内置集合。旧版远程 `Hijacking_DNS` 仍可读取。分流更新与 Stash 插件维护独立进行。内置规则变更后需重新执行 Sub-Store 文件处理。
+转换[本仓库基础分流](../mihomo/README.md)时，脚本移除 Windows 专用的 `Application_CN`，下载 [Hijacking_DNS.yaml](../mihomo/rules/build/Hijacking_DNS.yaml)，在原位置展开 14 条网段规则，保留回环保护、Lan 和污染地址检查的顺序。旧配置提供的网段列表也可读取。下载失败时保留原输入。
 
-新配置使用 `type: inline`。按 [Stash 规则集文档](https://stash.wiki/rules/rule-set)，该功能需要 iOS / tvOS 版 Stash 3.6 或 macOS 版 Stash 4.3 及以上。使用旧版客户端时请先保留原配置。
+转换后有 27 份远程分流文件和 49 条基础规则，另加功能覆写。主配置或 `Hijacking_DNS` 更新后需要重新执行 Sub-Store 文件处理。Game_Domain、ProxyRevise 等其他规则集仍由 Stash 定期下载。
 
 脚本将 `DMIT` 的 `empty-fallback: REJECT` 转成 Stash 显式成员 `REJECT`，保留 `include-all` 和节点筛选。这样即使筛选结果为空，策略组也不会变成直连。已有手动成员时保留原列表。请使用 [Stash 5.1 或更新版本](https://stash.wiki/proxy-protocols/proxy-groups)，以便自动引入节点时保留显式成员。仅合并模式沿用输入配置的策略组。
 

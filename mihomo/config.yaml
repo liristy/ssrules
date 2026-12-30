@@ -259,12 +259,6 @@ proxy-groups:
     icon: >-
       https://raw.githubusercontent.com/Orz-3/mini/master/Color/Auto.png
 rule-providers:
-  LoopbackGuard:
-    behavior: classical
-    type: inline
-    payload:
-      - 'AND,((DST-PORT,7890),(IP-CIDR,127.0.0.1/32))'
-      - 'AND,((DST-PORT,7890),(IP-CIDR6,::1/128))'
   Lan:
     behavior: classical
     type: http
@@ -274,22 +268,11 @@ rule-providers:
     path: ./ruleset/build/Lan.yaml
   Hijacking_DNS:
     behavior: ipcidr
-    type: inline
-    payload:
-      - '39.102.194.0/24'
-      - '182.43.124.0/24'
-      - '221.228.32.0/24'
-      - '180.163.42.0/24'
-      - '211.139.145.0/24'
-      - '8.7.198.45/32'
-      - '37.61.54.158/32'
-      - '46.82.174.68/32'
-      - '59.24.3.173/32'
-      - '78.16.49.15/32'
-      - '93.46.8.89/32'
-      - '180.109.0.221/32'
-      - '61.160.148.90/32'
-      - '240e:5a:2003:3131::41/128'
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/Hijacking_DNS.yaml
+    path: ./ruleset/build/Hijacking_DNS.yaml
   Privacy_Domain:
     behavior: domain
     type: http
@@ -360,12 +343,6 @@ rule-providers:
     interval: 86400
     url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/Media_Extra.yaml
     path: ./ruleset/build/Media_Extra.yaml
-  Emby:
-    behavior: classical
-    type: inline
-    payload:
-      - 'DOMAIN-KEYWORD,emby'
-      - 'DOMAIN-KEYWORD,jellyfin'
   Media_Domain:
     behavior: domain
     type: http
@@ -410,42 +387,18 @@ rule-providers:
     path: ./ruleset/build/GamePlatform.v2.yaml
   Game_Domain:
     behavior: domain
-    type: inline
-    payload:
-      - '+.callersbane.com'
-      - '+.forzamotorsport.net'
-      - '+.forzaracingchampionship.com'
-      - '+.forzarc.com'
-      - '+.minecraft.net'
-      - '+.minecraftshop.com'
-      - '+.mojang.com'
-      - '+.orithegame.com'
-      - '+.tellmewhygame.com'
-      - '+.wow.battlenet.com.cn'
-      - '+.worldofwarcraft.blizzard.com'
-      - '+.hearthstone.blizzard.com'
-      - '+.overwatch.blizzard.com'
-      - '+.diablo2.blizzard.com'
-      - '+.diablo3.blizzard.com'
-      - '+.diablo4.blizzard.com'
-      - '+.diabloimmortal.blizzard.com'
-      - '+.starcraft2.blizzard.com'
-      - '+.heroesofthestorm.blizzard.com'
-      - '+.warcraft3.blizzard.com'
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/Game_Domain.yaml
+    path: ./ruleset/build/Game_Domain.yaml
   ProxyRevise:
     behavior: classical
-    type: inline
-    payload:
-      - 'DOMAIN-SUFFIX,linux.do'
-      - 'DOMAIN-SUFFIX,ajianpingce.com'
-      - 'DOMAIN-SUFFIX,liristys.com'
-      - 'DOMAIN-SUFFIX,sciencedirectassets.com'
-      - 'DOMAIN-SUFFIX,sciencedirect.com'
-      - 'DOMAIN-SUFFIX,anyrouter.top'
-      - 'DOMAIN-SUFFIX,surrit.com'
-      - 'DOMAIN,client-rapi-missav.recombee.com'
-      - 'DOMAIN-KEYWORD,zlibrary'
-      - 'IP-CIDR,179.255.0.0/16'
+    type: http
+    format: yaml
+    interval: 86400
+    url: https://raw.githubusercontent.com/liristy/ssrules/main/mihomo/rules/build/ProxyRevise.yaml
+    path: ./ruleset/build/ProxyRevise.yaml
   Application_CN:
     behavior: classical
     type: http
@@ -510,7 +463,8 @@ rule-providers:
     url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml
     path: ./ruleset/ChinaIP-clean.yaml
 rules:
-  - RULE-SET,LoopbackGuard,REJECT,no-resolve
+  - AND,((DST-PORT,7890),(IP-CIDR,127.0.0.1/32,no-resolve)),REJECT
+  - AND,((DST-PORT,7890),(IP-CIDR6,::1/128,no-resolve)),REJECT
   - RULE-SET,Lan,DIRECT,no-resolve
   - RULE-SET,Hijacking_DNS,Verizon
   - RULE-SET,Privacy_Domain,AdBlock
@@ -523,7 +477,8 @@ rules:
   - RULE-SET,AI,OpenAI
   - RULE-SET,AI_Domain,OpenAI
   - RULE-SET,Media_Extra,Media,no-resolve
-  - RULE-SET,Emby,Emby
+  - DOMAIN-KEYWORD,emby,Emby
+  - DOMAIN-KEYWORD,jellyfin,Emby
   - RULE-SET,Media_Domain,Media
   - RULE-SET,Google,Google
   - RULE-SET,Apple_Domain,Apple
