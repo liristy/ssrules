@@ -67,6 +67,22 @@ class LayoutTests(unittest.TestCase):
         for name in ['AI_Process', 'OpenAI_Domain', 'Grok', 'Gemini', 'AI_Domain']:
             self.assertLess(rules.index(f'RULE-SET,{name},OpenAI'), first_other)
 
+    def test_ad_priority_and_route_overrides(self):
+        rules = load('mihomo/config.yaml')['rules']
+        for provider in ('Privacy_Domain', 'Privacy', 'AdBlock'):
+            ad = rules.index(f'RULE-SET,{provider},AdBlock')
+            self.assertLess(ad, rules.index('RULE-SET,DirectRevise,DIRECT'))
+            self.assertLess(ad, rules.index('RULE-SET,TikTok,Media'))
+        self.assertFalse(any('mssdk.tiktokw.us' in row for row in rules))
+        direct = load('mihomo/rules/DirectRevise.yaml')['payload']
+        self.assertEqual(len(direct), len(set(direct)))
+        self.assertIn('DOMAIN-SUFFIX,snssdk.com', direct)
+        self.assertTrue(set(direct).isdisjoint({
+            'DOMAIN,i.snssdk.com', 'DOMAIN,mcs.snssdk.com', 'DOMAIN,data.bilibili.com',
+            'DOMAIN,mssdk.bytedance.com', 'DOMAIN-SUFFIX,volceapplog.com',
+        }))
+        self.assertNotIn('DOMAIN-SUFFIX,googleapis.com', load('mihomo/rules/ProxyRevise.yaml')['payload'])
+
     def test_mihomo_game_routing(self):
         config = load('mihomo/config.yaml')
         groups = {group['name']: group for group in config['proxy-groups']}

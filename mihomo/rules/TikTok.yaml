@@ -8,7 +8,7 @@
 # 补充来源许可证：MIT，见 ../licenses/v2fly-domain-list-community-MIT.txt
 # 本仓库仅整理和补充分流；使用 behavior: classical，保留关键词及进程匹配。
 # 移除与国内抖音重叠的 snssdk.com，交由 DirectRevise 直连。
-# mssdk.tiktokw.us 的广告兼容例外仍须在主配置的广告集合之前匹配。
+# 广告和隐私规则优先，其余 TikTok 请求交给 Media。
 payload:
   - DOMAIN,lf16-effectcdn.byteeffecttos-g.com
   - DOMAIN,lf16-pkgcdn.pitaya-clientai.com

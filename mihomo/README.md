@@ -16,7 +16,7 @@ Google 使用 blackmatrix7 规则集，可独立选择策略，默认使用 `AUT
 
 [桌面 AI 进程规则](rules/AI_Process.yaml)由主配置以 `AI_Process` classical 集合引用，统一进入 `OpenAI` 策略组，包含 Claude UDP 123 组合规则、Claude Code 和 Codex 的原生进程名。保持 `find-process-mode: strict`，更新主配置即可加载，规则适用于运行客户端的本机，按日志识别到的实际进程名匹配。旧 Node.js 安装需按独立路径补充 `PROCESS-PATH`，不启用通用 `node.exe` 分流。
 
-[DirectRevise](rules/DirectRevise.yaml) 将 `snssdk.com` 及其子域交给直连策略。
+[DirectRevise](rules/DirectRevise.yaml) 通过一条后缀规则直连 `snssdk.com` 及其子域。广告和隐私拦截优先于直连修正及 TikTok 分流。普通 `googleapis.com` 请求由 Google 处理，Gemini 和 YouTube 专用接口优先匹配各自策略。
 
 Mihomo 与转换后的 Stash 共用 [TikTok.yaml](rules/TikTok.yaml)，命中后走 `Media` 策略组，默认使用 `AUTO`。该集合基于 blackmatrix7，并按 [v2fly 的 TikTok 集合](https://github.com/v2fly/domain-list-community/blob/master/data/tiktok)补充 CDN 与登录静态资源域，保留关键词和进程匹配，使用 `behavior: classical`。具体条目和来源见文件注释，上游许可证保存在 [licenses/](licenses/)。后续维护直接修改该文件。
 
