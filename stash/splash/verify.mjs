@@ -27,11 +27,13 @@ assert.equal(hema('Hema4iPhone/1','bytes=0-').response.status,404);
 untouched(hema('Safari','bytes=0-'));
 untouched(hema('Hema4iPhone/1','bytes=123-'));
 untouched(hema('Hema4iPhone/1','bytes=0-','HEAD'));
-function field(id,contents) {
+function varint(n) {
   const size = [];
-  let n = contents.length;
   while (n >= 128) { size.push(128 | (n & 127)); n >>>= 7; }
-  return [id*8+2,...size,n,...contents];
+  return [...size,n];
+}
+function field(id,contents) {
+  return [...varint(id*8+2),...varint(contents.length),...contents];
 }
 const bytes=s=>Array.from(Buffer.from(s));
 const msg=inner=>Uint8Array.from([7,1,3,5].reduceRight((acc,id)=>field(id,acc),inner));
@@ -92,10 +94,50 @@ const image = field(6,bytes('https://oss.umetrip.com/fs/advert/polite/' + 'b'.re
 const plainSlot = slot(field(2,bytes('行程')),kind,image);
 const splashSlot = slot(label,kind,image);
 const inline = items => field(3,field(5,items));
+// 两轮实机记录的字段层级。只使用合成素材，不保存真实响应或图片地址。
+const creative = (id,full=false) => field(8,field(7,bytes(JSON.stringify({
+  contentCardList:[{iconImage:'/fs/advert/polite/advert_'+id}],lottieAndVideo:{},
+  ...(full ? {isFullScreen:true} : {})
+}))));
+const placement = (cards,title='开屏页',type='ADVERT') =>
+  field(3,[...field(4,bytes(title)),...field(5,[...cards,...field(37,bytes(type))])]);
+const backup = field(9,bytes('/fs/advert/polite/backup'));
+const multi = cards => slot(placement(cards),backup);
+const remaining = [...creative(2),...creative(3)];
+const allAds = [...creative(1,true),...remaining];
+for (const cards of [allAds,remaining]) {
+  const logs = [];
+  const result = trip(feed(plainSlot,multi(cards),plainSlot),'1000019',200,logs);
+  assert.deepEqual(result.body,feed(plainSlot,plainSlot),'remove all splash creatives and field 9 together');
+  assert.deepEqual(logs,['航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 0']);
+  untouched(trip(result.body));
+}
+assert.deepEqual(trip(feed(multi(allAds)),null).body,feed());
+untouched(trip(feed(multi(allAds)),'1000002'));
+untouched(trip(feed(multi([...remaining,...other]))));
+assert.deepEqual(trip(feed(multi([...allAds,...other]))).body,feed(multi([...remaining,...other])));
+const banner = card(JSON.stringify({iconImage:'/fs/advert/polite/banner'}));
+untouched(trip(feed(multi([...remaining,...banner]))));
+untouched(trip(feed(multi(remaining)).slice(0,-2)));
+const explicit = card(JSON.stringify({iconImage:'/fs/advert/polite/advert_4',isFullScreen:false}));
+assert.deepEqual(trip(feed(multi([...remaining,...explicit]))).body,feed());
+untouched(trip(msg(explicit)));
+untouched(trip(feed(slot(placement(remaining,'行程'),backup))));
+untouched(trip(feed(slot(placement(remaining,'开屏页','NORMAL'),backup))));
+untouched(trip(feed(slot(placement(remaining,'开屏页','NORMAL'),placement(remaining,'行程'),backup))));
+untouched(trip(feed(slot(placement(remaining),placement(other,'行程'),backup))));
 const withSettings = items => feed(slot(label,kind,inline(items),field(6,bytes('keep settings'))));
 const oldCard = card(JSON.stringify({contentCardList:[],lottieAndVideo:1,
   flags:'{"isFullScreen":true}',url:'/fs/advert/polite/1'}));
-assert.deepEqual(trip(withSettings(oldCard)).body,withSettings([]));
+// 唯一的素材地址在卡片内部。先删卡再判断会丢失整组开屏的证据。
+const nestedLogs = [];
+const nested = trip(withSettings(oldCard),'1000019',200,nestedLogs).body;
+assert.deepEqual(nested,feed());
+assert.deepEqual(nestedLogs,['航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 0']);
+untouched(trip(nested));
+assert.deepEqual(trip(withSettings([...oldCard,...other])).body,withSettings(other));
+assert.deepEqual(trip(feed(plainSlot,slot(inline(ad)),plainSlot)).body,feed(plainSlot,plainSlot));
+assert.deepEqual(trip(feed(slot(inline(ad),inline(other)))).body,feed(slot(inline([]),inline(other))));
 // 外层静态图和内层视频同时下发时，第一次改写就必须移除两种开屏素材。
 const fallback = items => slot(label,kind,image,inline(items));
 for (const items of [ad,oldCard,[...ad,...oldCard]]) {
@@ -111,17 +153,23 @@ const mixedAds = feed(plainSlot,fallback(ad),fallback([...ad,...other]));
 const clean = trip(mixedAds,'1000019',200,mixedLogs).body;
 assert.deepEqual(clean,feed(plainSlot,fallback(other)));
 untouched(trip(clean));
-assert.deepEqual(mixedLogs,['航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 1']);
+assert.deepEqual(mixedLogs,['航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 1，保留混合位 1，保留未确认配置 0']);
 untouched(trip(mixedAds,'1000002'));
 untouched(trip(mixedAds.slice(0,-1)));
-// 普通广告位、否定标记和跨广告位的图片均不能触发整组删除。
+// 保留普通广告位、否定标记和无法确认归属的其他配置。
 const regular = items => slot(field(2,bytes('行程')),kind,image,inline(items));
 const denied = items => slot(label,kind,image,field(9,bytes('"isFullScreen":false')),inline(items));
 for (const keep of [regular,denied]) {
   assert.deepEqual(trip(feed(keep(ad),plainSlot)).body,feed(keep([]),plainSlot));
 }
 const noImage = items => slot(label,kind,inline(items));
-assert.deepEqual(trip(feed(noImage(ad),plainSlot)).body,feed(noImage([]),plainSlot));
+assert.deepEqual(trip(feed(noImage(ad),plainSlot)).body,feed(plainSlot));
+untouched(trip(feed(noImage(other),plainSlot)));
+untouched(trip(feed(noImage([]),plainSlot)));
+const unknown = items => slot(field(9,bytes('keep settings')),inline(items));
+const unknownLogs = [];
+assert.deepEqual(trip(feed(unknown(ad)),'1000019',200,unknownLogs).body,feed(unknown([])));
+assert.deepEqual(unknownLogs,['航旅纵横 1000019 [sns] 移除广告位 0，单独移除卡片 1，保留混合位 0，保留未确认配置 1']);
 assert.deepEqual(trip(feed(plainSlot,splashSlot,plainSlot),null).body,feed(plainSlot,plainSlot));
 assert.deepEqual(trip(feed(splashSlot),null).body,feed());
 assert.deepEqual(trip(feed(slot(label,kind,inline(card('/fs/advert/polite/1'))))).body,feed());
@@ -135,6 +183,7 @@ const home = (body, rpid='1000019') => run('航旅纵横 · 开屏广告过滤',
   {method:'POST',url:'https://home.umetrip.com/gateway/api/umetrip/native',headers:{rpid}},
   {status:200,body});
 untouched(home(mixed));
+untouched(home(feed(multi(remaining))));
 untouched(home(feed(fallback(ad))));
 untouched(home(feed(splashSlot),'1000002'));
 assert.deepEqual(home(feed(plainSlot,splashSlot)).body,feed(plainSlot));

@@ -67,10 +67,10 @@
 
 - **铁路12306** 参考 [RuCu6、可莉的插件](https://hub.kelee.one/plugins/12306_remove_ads.lpx)和 [fmz200 引用的 kokoryh 脚本](https://github.com/kokoryh/Script/blob/master/js/12306.js)。对 ad.12306.cn 的 getAdList 识别 0007，以单条无有效下载地址的占位素材响应。保留 G0054 和其他广告位，不处理购票网关。
 - **航旅纵横** 对照[可莉收录的佚名插件](https://hub.kelee.one/plugins/Umetrip_remove_ads.lpx)、[fmz200](https://github.com/fmz200/wool_scripts/blob/main/Scripts/umetrip/umetrip_ads.js) 和 [AeonWorks 的开屏识别标记](https://github.com/AeonWorks/forStash/blob/main/My_AdBlock.stoverride)。处理 sns、startup、discardrp 和 home 四个主机的 /gateway/api/umetrip/native。用请求头 rpid 或响应外层字段 5 确认业务号 1000019，两者冲突时放行。保留 1000002 等其他业务，不整段拒绝网关或图片域名。
-  - 原抓包规则 LocalUmetripSplashV2 仅用于 sns.umetrip.com 的 HTTPS POST 响应，要求请求头 rpid 为 1000019。按 Protobuf 路径 7.1.3.5.8 定位卡片，在同一卡片中检查 contentCardList、isFullScreen 和 lottieAndVideo。兼容内嵌 JSON、等号写法及单独的全屏标记。明确为 false、0 或相互矛盾的标志会放行。命中时保留广告位配置和其他卡片。若外层字段 5 不是七位数字，则不用于否定已确认的请求头业务号。
-  - 同一个 Protobuf 广告位（7.1）中同时出现「开屏页」、广告标记和素材路径时，可识别分散在不同字段的开屏素材。含多张卡片时逐张筛选，避免把不同卡片的标记拼在一起。home 主机仅凭全屏视频标志不会触发删除。
-  - 删除内层素材卡片后，若同一广告位已无其他卡片，且仍同时含「开屏页」、广告标记和素材路径，则一并移除该广告位，避免留下外层静态图。普通卡片仍在时保留整个外层配置。
-  - 日志示例为「航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 0」。整组删除时不重复计算内层卡片。日志仅说明本次响应的修改结果，不代表屏幕上的广告一定消失。无需分享网址、请求头或行程内容。
+  - 原抓包规则 LocalUmetripSplashV2 仅用于 sns.umetrip.com 的 HTTPS POST 响应，要求请求头 rpid 为 1000019。按 Protobuf 路径 7.1.3.5.8 定位卡片，在同一卡片中检查 contentCardList、isFullScreen 和 lottieAndVideo。兼容内嵌 JSON、等号写法及单独的全屏标记。明确为 false、0 或相互矛盾的标志会放行。若外层字段 5 不是七位数字，则不用于否定已确认的请求头业务号。
+  - 两次手机抓包中，sns 的同一开屏位都下发了三张卡片，逐张判断全屏标志会漏掉后两张。多素材规则仅对 sns 生效。要求同一广告位（7.1）只有一组展示配置，字段 7.1.3.4 精确为「开屏页」，7.1.3.5.37 精确为 ADVERT，且每张卡片均含 advert_ 和 /fs/advert/polite 素材路径。此时按广告位移除全部素材和备用图（7.1.9），无需每张卡片各自标为全屏。字段冲突或混有普通卡片时仍逐张判断。home 主机仅凭全屏视频标志不会触发删除。
+  - 广告位的判断使用删除卡片前的原始内容。若全部卡片均已识别为开屏，且原广告位有「开屏页」和广告标记，或删卡后只剩空的容器，则移除整个广告位。若还有普通卡片，或其他配置的用途无法确认，则只删开屏卡片。
+  - 日志示例为「航旅纵横 1000019 [sns] 移除广告位 1，单独移除卡片 0」。整组删除时不重复计算内层卡片。单独删除卡片时另列「保留混合位」和「保留未确认配置」的数量，分别表示还有其他卡片和仅余用途不明的配置。日志只反映本次响应的修改结果。无需分享网址、请求头或行程内容。
 - **携程旅行** 对照 [fmz200 携程条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7336)、[智行共用域名的 scjson 路径](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7764)和 [blackmatrix7 的接口清单](https://github.com/blackmatrix7/ios_rule_script/blob/master/rewrite/Surge/AdvertisingLite/AdvertisingLite.sgmodule#L812)。只在 seats 或 data.seats 的广告列表中移除 creativeMaterial.splashExtra 为对象或可解析为对象的素材。其余素材保留，无法识别的结构放行。未确认当前携程版本使用哪条路径。
 
 知乎对照了[可莉的知乎插件](https://hub.kelee.one/plugins/Zhihu_remove_ads.lpx)和 [fmz200 的开屏条目](https://github.com/fmz200/wool_scripts/blob/main/Loon/plugin/blockAds.plugin#L7719)。只对 api.zhihu.com 的两个开屏路径返回空对象，保留首页横幅、回答页和通用广告样式接口。若仍有开屏广告，在 Stash 请求记录中检查 /commercial_api/ 下的路径、端口和响应。仅看到域名时先核对当前订阅和 MITM。
