@@ -1,0 +1,11 @@
+payload:
+  - 'DOMAIN-SUFFIX,linux.do'
+  - 'DOMAIN-SUFFIX,ajianpingce.com'
+  - 'DOMAIN-SUFFIX,liristys.com'
+  - 'DOMAIN-SUFFIX,sciencedirectassets.com'
+  - 'DOMAIN-SUFFIX,sciencedirect.com'
+  - 'DOMAIN-SUFFIX,anyrouter.top'
+  - 'DOMAIN-SUFFIX,surrit.com'
+  - 'DOMAIN,client-rapi-missav.recombee.com'
+  - 'DOMAIN-KEYWORD,zlibrary'
+  - 'IP-CIDR,179.255.0.0/16'
