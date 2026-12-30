@@ -13,10 +13,10 @@
 | [policy.yaml](policy.yaml) | 自用关键词、业务增补、精选子集、媒体和广告排除范围 |
 | [build.py](build.py) · [routing.py](routing.py) | 下载、解析、合并、去重和分类 |
 | [sources.lock.json](sources.lock.json) | 两个上游的提交号、输入和成品的 SHA-256 与条目数 |
-| [rules/build/](rules/build/) | 当前生成 26 份订阅成品，包含 AdBlock.txt 和 25 份 YAML，另保留 4 份旧订阅文件 |
+| [rules/build/](rules/build/) | 当前生成 25 份订阅成品，包含 AdBlock.txt 和 24 份 YAML，另保留 7 份旧订阅文件 |
 | [validate.py](validate.py) · [test_routing.py](test_routing.py) | 离线检查成品、主配置引用、分流样例与失败处理 |
 
-Mihomo 使用 26 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml)。另有六组稳定规则内置在主配置里。Stash 转换移除 Windows 应用组，原位展开污染地址网段，保留 26 份远程分流文件。详细操作见 [Stash 说明](../stash/README.md)。
+Mihomo 使用 25 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.yaml)。另有五组稳定规则内置在主配置里。Stash 转换移除 Windows 应用组，原位展开污染地址网段，保留 25 份远程分流文件。详细操作见 [Stash 说明](../stash/README.md)。
 
 首次迁移时先发布 `dev/mihomo/rules/build/` 对应的成品，再切换主配置。新缓存位于 `./ruleset/build/`。旧的 [rules/](rules/) 顶层 YAML 保留给尚未更新主配置的客户端，并保留历史来源说明。改这些兼容文件不会改变新构建。首次切换和内置规则变更后刷新主配置，Stash 重新执行 Sub-Store 文件处理。只改远程集合时可按客户端的更新周期刷新。
 
@@ -32,16 +32,21 @@ Mihomo 使用 26 份仓库成品和 MetaCubeX 的 [ChinaIP](https://raw.githubus
 | 4. 支付和 AI | PayPal 独立。`ai_domains`、`ai_processes` 和 Gemini 生成 AI_Domain、AI，匹配 OpenAI、Claude、Grok、Gemini、Copilot 等。保留原第三方依赖和 Claude UDP 123 组合规则，不包含 AS20473 或旧 IP 段。进程匹配使用 strict，不接管通用 Node.js 进程 |
 | 5. 媒体及厂商 | Media_Extra、Emby、Media_Domain 依次匹配，保留广告优先级。Media_Extra 保留 no-resolve，GlobalMedia 维持后置。Google、Apple、Microsoft 依次匹配 |
 | 6. 代理和国内直连 | 内置 ProxyRevise 先于 `windows`、Direct 和 China_Domain。后者仍参与 DNS 和 Fake IP 过滤。节点地址只保留必要的范围信息 |
-| 7. 游戏 | Microsoft 排除 GamePlatform 和 Game_Domain。Game_Domain 优先处理平台父域下的具体游戏，`platforms` 和内置 GamePlatform_Extra 匹配平台并走 Steam，其他游戏走 Game。Steam 默认 AUTO、第二项 DIRECT，Game 默认 DIRECT |
-| 8. 通用规则及兜底 | 依次处理 Global_Domain、China、GlobalMedia、Global 和 `services` 产生的 Service_Delta。ASN 132203 直连位于 ChinaIP 前，再匹配 GEOIP,CN，最终 MATCH,FINAL |
+| 7. 游戏 | Game_Domain 优先处理平台父域下的具体游戏。GamePlatform 合并 `platforms` 和 `platform_keywords`，平台走 Steam，其他游戏走 Game。Steam 默认 AUTO、第二项 DIRECT，Game 默认 DIRECT |
+| 8. 通用规则及兜底 | 依次处理 Global_Domain、China、GlobalMedia、Global。Global 末尾包含去重后的 `services`。ASN 132203 直连位于 ChinaIP 前，再匹配 GEOIP,CN，最终 MATCH,FINAL |
 
-### 媒体和微软的构建规则
+### 媒体、微软与游戏的构建规则
 
 - **TikTok 与 Emby**。`Media_Extra` 合并 `tiktok`、`media_clients` 和需要精确排除主机的父域条件。只有原 TikTok 条目优先于 Emby。其余条目由构建器加上内置 Emby 关键词的排除条件。因此 `emby.tiktok.com` 走 Media，`emby.netflix.com` 仍走 Emby。
 - **媒体域名**。先用 `media_exclude` 过滤上游的共享父域，再合入 `media_domains` 中的专用主机。最后应用 `media_exclude_exact`。例如 `edgedl.me.gvt1.com` 跳过媒体域名匹配，其他 `gvt1.com` 和 `sub.edgedl.me.gvt1.com` 仍可匹配媒体。进程或已知 IP 仍可独立命中，与原配置一致。
-- **微软与游戏**。从 GamePlatform 和内置 Game_Domain 读取域名，删除 Microsoft 中被完全覆盖的条目。对更宽的父域、关键词和 OneDrive 进程生成排除条件。例如 `microsoft.xbox.com` 仍可进入 Steam，`onedrive.minecraft.net` 仍可进入 Game。修改内置 Emby 或 Game_Domain 时同步重建成品并刷新主配置。
+- **微软与游戏**。从 `platforms` 和内置 Game_Domain 读取域名，删除 Microsoft 中被完全覆盖的条目。对更宽的父域、关键词和 OneDrive 进程生成排除条件。例如 `microsoft.xbox.com` 仍可进入 Steam，`onedrive.minecraft.net` 仍可进入 Game。修改内置 Emby 或 Game_Domain 时同步重建成品并刷新主配置。
+- **游戏平台**。[GamePlatform.v2.yaml](rules/build/GamePlatform.v2.yaml) 使用 classical，精确主机转换为 DOMAIN，后缀转换为 DOMAIN-SUFFIX，最后追加四项 DOMAIN-KEYWORD。关键词不参与 Microsoft 的域名排除，因此 `epicgames.microsoft.com` 仍走 Microsoft，`cdn-epicgames.example` 走 Steam。
 
-新订阅使用 [Media_Extra.yaml](rules/build/Media_Extra.yaml)、[Media_Domain.v2.yaml](rules/build/Media_Domain.v2.yaml) 和 [Microsoft.v2.yaml](rules/build/Microsoft.v2.yaml)，使用独立的缓存路径。旧配置引用的 `TikTok.yaml`、`Media_Client.yaml`、`Media_Domain.yaml` 和 `Microsoft.yaml` 保留原内容，构建器跳过这四份兼容文件。新主配置上线前，先发布并核验三个新地址。
+### 通用代理和旧订阅兼容
+
+[Global.v2.yaml](rules/build/Global.v2.yaml) 先保留上游 Global，再追加 `services` 中与 Global、Global_Domain 不重复的规则。服务条目仍在 China 和 GlobalMedia 之后匹配。仅为追加的 IP-CIDR、IP-CIDR6 和 IP-ASN 逐条添加 `no-resolve`，上游 Global 保留原解析行为。
+
+合并后的 Global 和 GamePlatform 使用新地址和独立缓存。切换主配置前先发布并核验这两份成品。`Global.yaml`、`Service_Delta.yaml` 和旧版纯域名 `GamePlatform.yaml` 继续供旧订阅使用。上次媒体与微软迁移保留的 `TikTok.yaml`、`Media_Client.yaml`、`Media_Domain.yaml` 和 `Microsoft.yaml` 也保持原内容。构建器跳过这些兼容文件。
 
 ### 五项广告与隐私排除
 

@@ -402,12 +402,12 @@ rule-providers:
     url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Microsoft.v2.yaml
     path: ./ruleset/build/Microsoft.v2.yaml
   GamePlatform:
-    behavior: domain
+    behavior: classical
     type: http
     format: yaml
     interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/GamePlatform.yaml
-    path: ./ruleset/build/GamePlatform.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/GamePlatform.v2.yaml
+    path: ./ruleset/build/GamePlatform.v2.yaml
   Game_Domain:
     behavior: domain
     type: inline
@@ -467,14 +467,6 @@ rule-providers:
     interval: 86400
     url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/China_Domain.yaml
     path: ./ruleset/build/China_Domain.yaml
-  GamePlatform_Extra:
-    behavior: classical
-    type: inline
-    payload:
-      - 'DOMAIN-KEYWORD,epicgames'
-      - 'DOMAIN-KEYWORD,steambroadcast'
-      - 'DOMAIN-KEYWORD,steamstore'
-      - 'DOMAIN-KEYWORD,steamuserimages'
   Game:
     behavior: classical
     type: http
@@ -508,15 +500,8 @@ rule-providers:
     type: http
     format: yaml
     interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Global.yaml
-    path: ./ruleset/build/Global.yaml
-  Service_Delta:
-    behavior: classical
-    type: http
-    format: yaml
-    interval: 86400
-    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Service_Delta.yaml
-    path: ./ruleset/build/Service_Delta.yaml
+    url: https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/Global.v2.yaml
+    path: ./ruleset/build/Global.v2.yaml
   ChinaIP:
     behavior: ipcidr
     type: http
@@ -550,13 +535,11 @@ rules:
   - RULE-SET,China_Domain,DIRECT
   - RULE-SET,Game_Domain,Game
   - RULE-SET,GamePlatform,Steam
-  - RULE-SET,GamePlatform_Extra,Steam
   - RULE-SET,Game,Game
   - RULE-SET,Global_Domain,GLOBAL
   - RULE-SET,China,DIRECT
   - RULE-SET,GlobalMedia,Media,no-resolve
   - RULE-SET,Global,GLOBAL
-  - RULE-SET,Service_Delta,GLOBAL,no-resolve
   - IP-ASN,132203,DIRECT,no-resolve
   - RULE-SET,ChinaIP,DIRECT
   - GEOIP,CN,DIRECT

@@ -138,13 +138,13 @@
       "count": 398,
       "sha256": "61e7365b2384416e83f8a9ec92a96dc87909c4e9738176229598791087119988"
     },
-    "GamePlatform.yaml": {
-      "count": 201,
-      "sha256": "556de9fefd2f2cf2c9c8dece3b6c06b38d436ed5013f179b873553b08f8a8877"
+    "GamePlatform.v2.yaml": {
+      "count": 205,
+      "sha256": "200e7ba0584b9e7e74363fad79770de9f388c5c436f3a09fa9707a32fc9bcc11"
     },
-    "Global.yaml": {
-      "count": 156,
-      "sha256": "edc13cdcd81ccc11c4c90bc0a511136114c357f47eadb97951a1b2b36b941a89"
+    "Global.v2.yaml": {
+      "count": 380,
+      "sha256": "bf4b21bc3dc25b9abb73ff80de15d051e6b83a9a52e12695a41bc9babbc2dc68"
     },
     "GlobalMedia.yaml": {
       "count": 953,
@@ -185,10 +185,6 @@
     "Privacy_Domain.yaml": {
       "count": 39913,
       "sha256": "ac25c617a2b01de3f5b58848d3426ead54237060b3e9517e86062a22caf568ff"
-    },
-    "Service_Delta.yaml": {
-      "count": 224,
-      "sha256": "3bfcc768e7ccf95b1ff33aab115621ab93df882a65eb0368e1a19ee78ba5252e"
     }
   },
   "revisions": {

@@ -10,7 +10,9 @@ DIST = ROOT / 'rules' / 'build'
 LOCK = ROOT / 'sources.lock.json'
 BASE_URL = 'https://raw.githubusercontent.com/liristy/ssrules/dev/mihomo/rules/build/'
 # Keep the previous subscription URLs intact until old configurations are retired.
-LEGACY = {'TikTok.yaml', 'Media_Domain.yaml', 'Media_Client.yaml', 'Microsoft.yaml'}
+VERSIONED = {'Media_Domain', 'Microsoft', 'GamePlatform', 'Global'}
+LEGACY = {name + '.yaml' for name in VERSIONED} | {'TikTok.yaml', 'Media_Client.yaml', 'Service_Delta.yaml'}
+IP_TYPES = ('IP-CIDR', 'IP-CIDR6', 'IP-ASN')
 DOMAIN = re.compile(r'[\w-]+(?:\.[\w-]+)*', re.ASCII)
 LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
 
@@ -18,7 +20,7 @@ LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
 def filename(name):
     if name == 'AdBlock':
         return 'AdBlock.txt'
-    return name + ('.v2.yaml' if name in ('Media_Domain', 'Microsoft') else '.yaml')
+    return name + ('.v2.yaml' if name in VERSIONED else '.yaml')
 
 
 def load(file):
@@ -79,6 +81,8 @@ def operands(value):
 def check_rule(row, depth=0):
     kind, sep, value = row.partition(',')
     require(sep and value, f'Incomplete rule: {row}')
+    if kind in IP_TYPES:
+        value = value.removesuffix(',no-resolve')
     if kind in ('DOMAIN', 'DOMAIN-SUFFIX'):
         check_domain(value)
     elif kind in ('IP-CIDR', 'IP-CIDR6'):
@@ -241,6 +245,19 @@ def compile_microsoft(source, games):
     return [as_rule(x) for x in kept] + residual
 
 
+def compile_global(rules, domains, services):
+    # Keep the upstream IP lookup behavior. Only the appended service IP rules were no-resolve.
+    covered = set(rules) | {as_rule(x) for x in domains}
+    merged = list(rules)
+    for row in services:
+        if row in covered:
+            continue
+        if row.partition(',')[0] in IP_TYPES:
+            row = row.removesuffix(',no-resolve') + ',no-resolve'
+        merged.append(row)
+    return unique(merged)
+
+
 def compile_rules(upstream, policy, providers):
     out = dict(upstream)
     out.update(compile_blocks(upstream, policy))
@@ -257,13 +274,13 @@ def compile_rules(upstream, policy, providers):
 
     # The hand-picked platform classification is stable. Unknown new titles stay in Game.
     platforms = policy['platforms']
-    selected = {as_rule(x) for x in platforms}
-    require(selected <= set(upstream['Game']), 'Game removed a platform rule, review classification')
-    out['GamePlatform'] = platforms
+    platform_rules = [as_rule(x) for x in platforms]
+    require(set(platform_rules) <= set(upstream['Game']), 'Game removed a platform rule, review classification')
+    out['GamePlatform'] = platform_rules + ['DOMAIN-KEYWORD,' + x for x in policy['platform_keywords']]
+    # Microsoft's original exceptions are domain-only, even when a platform keyword matches.
     out['Microsoft'] = compile_microsoft(upstream['Microsoft'], platforms + providers['Game_Domain']['payload'])
+    selected = set(out['GamePlatform'])
     selected.update(as_rule(x) for x in providers['Game_Domain']['payload'])
-    selected.update(providers['GamePlatform_Extra']['payload'])
     out['Game'] = [x for x in upstream['Game'] if x not in selected]
-    previous = set(upstream['Global']) | {as_rule(x) for x in upstream['Global_Domain']}
-    out['Service_Delta'] = [x for x in policy['services'] if x not in previous]
+    out['Global'] = compile_global(upstream['Global'], upstream['Global_Domain'], policy['services'])
     return {key: unique(rows) for key, rows in out.items()}

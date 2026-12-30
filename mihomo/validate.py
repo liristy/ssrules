@@ -19,7 +19,7 @@ def match_condition(rule, host, process='', ip=None):
     if kind == 'PROCESS-NAME':
         return process.lower() == value.lower()
     if kind in ('IP-CIDR', 'IP-CIDR6'):
-        return bool(ip) and ip_address(ip) in ip_network(value)
+        return bool(ip) and ip_address(ip) in ip_network(value.removesuffix(',no-resolve'))
     value = value.lower()
     if kind == 'DOMAIN':
         return host == value
@@ -69,11 +69,15 @@ def check_routes(config, rows):
                   'sub.edgedl.me.gvt1.com', 'emby.tiktok.com', 'jellyfin.capcut.com',
                   'lf16-effectcdn.byteeffecttos-g.com', 'tiktok-test.example'],
         'Emby': ['emby.gvt1.com', 'jellyfin.netflix.com', 'emby.example'],
-        'Microsoft': ['www.microsoft.com', 'onedrive.example', 'minecraft.net.microsoft.com'],
-        'Steam': ['store.steampowered.com', 'www.xbox.com', 'microsoft.xbox.com'],
+        'Microsoft': ['www.microsoft.com', 'onedrive.example', 'minecraft.net.microsoft.com',
+                      'epicgames.microsoft.com', 'microsoft-steamstore.example'],
+        'Steam': ['store.steampowered.com', 'www.xbox.com', 'microsoft.xbox.com',
+                  'cdn-epicgames.example', 'cdn-steambroadcast.example',
+                  'cdn-steamstore.example', 'cdn-steamuserimages.example'],
         'Game': ['www.dota2.com', 'worldofwarcraft.blizzard.com', 'minecraft.net',
                  'onedrive.minecraft.net'],
-        'GLOBAL': ['edgedl.me.gvt1.com', 'sample.cloudfront.net'],
+        'GLOBAL': ['edgedl.me.gvt1.com', 'sample.cloudfront.net', 'gitter.im',
+                   'jetbrains.io', 'packagecontrol.io', 'vercel.link', 'api.imem.app'],
         'Google': ['www.google.com'], 'Apple': ['www.icloud.com'],
     }
     for policy, domains in examples.items():
@@ -100,8 +104,15 @@ def check_outputs(directory=DIST, lock=None):
     require(not any(x.startswith(('AND,', 'NOT,', 'OR,')) for x in rules), 'Review main rule logic')
     require(rules[:3] == ['RULE-SET,LoopbackGuard,REJECT,no-resolve', 'RULE-SET,Lan,DIRECT,no-resolve',
                           'RULE-SET,Hijacking_DNS,Verizon'], 'Check loopback and LAN precedence')
-    require(rules[-4:] == ['IP-ASN,132203,DIRECT,no-resolve', 'RULE-SET,ChinaIP,DIRECT',
-                           'GEOIP,CN,DIRECT', 'MATCH,FINAL'], 'Check IP ordering or default')
+    require({'Service_Delta', 'GamePlatform_Extra'}.isdisjoint(refs), 'Obsolete provider reference')
+    require(all(providers[k]['behavior'] == 'classical' for k in ('GamePlatform', 'Global')),
+            'Merged providers require classical rules')
+    require(rules[-11:] == [
+        'RULE-SET,Game_Domain,Game', 'RULE-SET,GamePlatform,Steam', 'RULE-SET,Game,Game',
+        'RULE-SET,Global_Domain,GLOBAL', 'RULE-SET,China,DIRECT',
+        'RULE-SET,GlobalMedia,Media,no-resolve', 'RULE-SET,Global,GLOBAL',
+        'IP-ASN,132203,DIRECT,no-resolve', 'RULE-SET,ChinaIP,DIRECT',
+        'GEOIP,CN,DIRECT', 'MATCH,FINAL'], 'Check game, global and IP precedence')
     require('OpenAI_Allow' not in refs and 'IP-ASN,20473' not in '\n'.join(rules), 'AI scope')
     dns = config['dns']
     require('rule-set:Download_Domain,Download' in dns['nameserver-policy'], 'Download DNS')

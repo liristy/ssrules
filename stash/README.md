@@ -29,7 +29,7 @@
 
 在 Sub-Store 的**文件处理**中使用 [stash_override.js](https://raw.githubusercontent.com/liristy/ssrules/dev/stash/stash_override.js)，不要放到节点操作。脚本在两种模式下均保留用户原有的证书和自定义脚本。默认模式下通用 QUIC 和 UDP 443 拦截放在基础分流之后、兜底之前，天气插件的特定 QUIC 规则单独保留。
 
-转换[本仓库基础分流](../mihomo/README.md)时，脚本移除 Windows 专用的 `Application_CN`，读取内置 `Hijacking_DNS` 并在原位置展开网段，保留其余五个内置集合。旧版远程 `Hijacking_DNS` 仍可读取。分流更新与 Stash 插件维护独立进行。内置规则变更后需重新执行 Sub-Store 文件处理。
+转换[本仓库基础分流](../mihomo/README.md)时，脚本移除 Windows 专用的 `Application_CN`，读取内置 `Hijacking_DNS` 并在原位置展开网段，保留其余四个内置集合。旧版远程 `Hijacking_DNS` 仍可读取。分流更新与 Stash 插件维护独立进行。内置规则变更后需重新执行 Sub-Store 文件处理。
 
 新配置使用 `type: inline`。按 [Stash 规则集文档](https://stash.wiki/rules/rule-set)，该功能需要 iOS / tvOS 版 Stash 3.6 或 macOS 版 Stash 4.3 及以上。使用旧版客户端时请先保留原配置。
 

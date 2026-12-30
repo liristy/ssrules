@@ -10,8 +10,9 @@ from unittest.mock import patch
 import yaml
 
 import build
-from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, compile_media, compile_microsoft,
-                     domain_hits, filename, load, parse_rules, split_rules, subtract_domains)
+from routing import (DIST, LOCK, ROOT, as_rule, compile_blocks, compile_global, compile_media,
+                     compile_microsoft, domain_hits, filename, load, parse_rules, split_rules,
+                     subtract_domains)
 from validate import match_condition
 
 
@@ -113,7 +114,8 @@ class RuleTests(unittest.TestCase):
 
     def test_microsoft_game_exclusions(self):
         cfg = load(ROOT / 'config.yaml')
-        games = load(DIST / 'GamePlatform.yaml')['payload'] + cfg['rule-providers']['Game_Domain']['payload']
+        platforms, keywords = split_rules(load(DIST / filename('GamePlatform'))['payload'])
+        games = platforms + cfg['rule-providers']['Game_Domain']['payload']
         domains, rest = split_rules(load(DIST / filename('Microsoft'))['payload'])
         self.assertTrue(rest)
         for entry in games:
@@ -123,6 +125,38 @@ class RuleTests(unittest.TestCase):
                 self.assertFalse(any(match_condition(x, probe, 'OneDrive') for x in rest), probe)
         self.assertTrue(any(match_condition(x, 'ordinary.example', 'OneDriveUpdater') for x in rest))
         self.assertTrue(any(match_condition(x, 'skydrive.example') for x in rest))
+        for keyword in keywords:
+            host = keyword.split(',')[1] + '.example'
+            self.assertTrue(any(match_condition(x, host, 'OneDrive') for x in rest), host)
+
+    def test_global_preserves_resolver_scope_and_deduplicates(self):
+        upstream = ['IP-CIDR,192.0.2.0/24', 'DOMAIN-KEYWORD,original']
+        service = ['IP-CIDR,192.0.2.0/24', 'DOMAIN-SUFFIX,shared.example',
+                   'DOMAIN,service.example', 'PROCESS-NAME,Client', 'DOMAIN,service.example',
+                   'IP-CIDR,198.51.100.0/24', 'IP-CIDR6,2001:db8::/32', 'IP-ASN,64512']
+        result = compile_global(upstream, ['+.shared.example'], service)
+        self.assertEqual(result, upstream + [
+            'DOMAIN,service.example', 'PROCESS-NAME,Client',
+            'IP-CIDR,198.51.100.0/24,no-resolve', 'IP-CIDR6,2001:db8::/32,no-resolve',
+            'IP-ASN,64512,no-resolve'])
+        self.assertTrue(match_condition(result[-3], '', ip='198.51.100.5'))
+        self.assertTrue(match_condition(result[-2], '', ip='2001:db8::1'))
+        self.assertFalse(match_condition(result[-3], 'service.example'))
+        for rule in ('DOMAIN,x,no-resolve', 'IP-ASN,64512,DIRECT', 'IP-CIDR,::1/128,no-resolve',
+                     'IP-CIDR6,2001:db8::/32,no-resolve,no-resolve'):
+            with self.subTest(rule=rule), self.assertRaises(ValueError):
+                parse_rules(build.encode('Sample', [rule])[1], 'Sample', 'classical')
+
+    def test_global_service_coverage(self):
+        rules = load(DIST / filename('Global'))['payload']
+        domains = load(DIST / filename('Global_Domain'))['payload']
+        upstream_count = json.loads(LOCK.read_bytes())['inputs']['Global']['count']
+        upstream = rules[:upstream_count]
+        covered = set(upstream) | {as_rule(d) for d in domains}
+        services = load(ROOT / 'policy.yaml')['services']
+        expected = [s + ',no-resolve' if s.startswith('IP-') else s
+                    for s in services if s not in covered]
+        self.assertEqual(rules[upstream_count:], list(dict.fromkeys(expected)))
 
     def test_microsoft_wider_parents_and_exact_game_hosts(self):
         source = ['DOMAIN-SUFFIX,example.org', 'DOMAIN,game.example.org',
@@ -151,12 +185,13 @@ class RuleTests(unittest.TestCase):
             self.assertRegex(lock['revisions'][source['repository']], '^[a-f0-9]{40}$')
         cfg = load(ROOT / 'config.yaml')
         policy = load(ROOT / 'policy.yaml')
-        self.assertEqual(load(DIST / 'GamePlatform.yaml')['payload'], policy['platforms'])
+        platform = load(DIST / filename('GamePlatform'))['payload']
+        domains, keywords = split_rules(platform)
+        self.assertEqual(domains, policy['platforms'])
+        self.assertEqual(keywords, ['DOMAIN-KEYWORD,' + x for x in policy['platform_keywords']])
         game = set(load(DIST / 'Game.yaml')['payload'])
-        for key in ('Game_Domain', 'GamePlatform_Extra'):
-            items = cfg['rule-providers'][key]['payload']
-            self.assertTrue(game.isdisjoint({as_rule(x) for x in items} if key == 'Game_Domain' else items))
-        self.assertTrue(game.isdisjoint(as_rule(x) for x in policy['platforms']))
+        self.assertTrue(game.isdisjoint(platform))
+        self.assertTrue(game.isdisjoint(as_rule(x) for x in cfg['rule-providers']['Game_Domain']['payload']))
         self.assertTrue(set(policy['media_domains']) <= set(load(DIST / filename('Media_Domain'))['payload']))
         self.assertTrue(set(policy['ai_domains']) <= set(load(DIST / 'AI_Domain.yaml')['payload']))
         self.assertTrue(set(policy['ai_processes']) <= set(load(DIST / 'AI.yaml')['payload']))

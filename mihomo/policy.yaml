@@ -626,6 +626,11 @@ platforms:
   - '+.xboxservices.com'
   - '+.xboxstudios.com'
   - '+.xbx.lv'
+platform_keywords:
+  - epicgames
+  - steambroadcast
+  - steamstore
+  - steamuserimages
 services:
   - 'DOMAIN-SUFFIX,gitter-static.net'
   - 'DOMAIN-SUFFIX,gitter.im'
