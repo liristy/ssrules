@@ -1,0 +1,13 @@
+payload:
+  - 'AND,((PROCESS-NAME,Claude.exe),(NETWORK,UDP),(DST-PORT,123))'
+  - 'PROCESS-NAME,Claude.exe'
+  - 'PROCESS-NAME,Claude'
+  - 'PROCESS-NAME,claude.exe'
+  - 'PROCESS-NAME,claude'
+  - 'PROCESS-NAME,Codex.exe'
+  - 'PROCESS-NAME,Codex'
+  - 'PROCESS-NAME,codex.exe'
+  - 'PROCESS-NAME,codex'
+  - 'DOMAIN-KEYWORD,colab'
+  - 'DOMAIN-KEYWORD,developerprofiles'
+  - 'DOMAIN-KEYWORD,generativelanguage'

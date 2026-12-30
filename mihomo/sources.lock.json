@@ -1,0 +1,202 @@
+{
+  "inputs": {
+    "AdBlock": {
+      "count": 233313,
+      "sha256": "a37fcb87c24dc30fc7eea239cab890fd985d0459fcab23205c6937657c1b0e5c"
+    },
+    "Apple": {
+      "count": 33,
+      "sha256": "5baf78e9a4989a282797574de4d387132a67f8f8117aac6174baba920ad42e78"
+    },
+    "Apple_Domain": {
+      "count": 1559,
+      "sha256": "f07372bdefbf84855e80af5656e8a3b675693107f6620d0cca0db87796e5fea1"
+    },
+    "China": {
+      "count": 27,
+      "sha256": "9360b77d590425677287d5b5540b2e3d644ebff029de9fe6105aedb6d4617190"
+    },
+    "China_Domain": {
+      "count": 110478,
+      "sha256": "ecbbd11adf3794a9326d3abba04c05bd32255fab745e3d670d912942e48e39dc"
+    },
+    "Direct": {
+      "count": 267,
+      "sha256": "059ab2909b5c55fde7d7cb7b0c171dea2566c6e8d0d9e0bed5947db5452dfbdc"
+    },
+    "Download": {
+      "count": 34,
+      "sha256": "69d90c133c2f502b998658f3f91650dadbf64d3222598b8af45c523dff6607f9"
+    },
+    "Game": {
+      "count": 612,
+      "sha256": "f2b768d0f6ee2ac5093690a26573a8279c22774ed63bff6687b37fdbf816bcfb"
+    },
+    "Game_Download": {
+      "count": 16,
+      "sha256": "c2bf7b3f813516942f007062d533a9c5c4725af376a8dd0689dbee41c436841d"
+    },
+    "Gemini": {
+      "count": 13,
+      "sha256": "d76e9822f72a69860b7d3086db61bbbef53014c57e3dc12472150c62a4f6434b"
+    },
+    "Global": {
+      "count": 156,
+      "sha256": "aba11d75fc3206a83b75bf5bd52f4e61912e5412782ac8b65a42805c745ebe77"
+    },
+    "GlobalMedia": {
+      "count": 953,
+      "sha256": "c284b0870abfe3b3fbb9e601904606ced0c4948c5d9e4febd06df526de708bd7"
+    },
+    "GlobalMedia_Domain": {
+      "count": 1312,
+      "sha256": "a9d9a1975e7967066eeaeb88d580db42d58303f1dfa71f557e48a6be4106810d"
+    },
+    "Global_Domain": {
+      "count": 35122,
+      "sha256": "32f7ed0e77ccf44a5419c898f8b494de5dd4d8812fab54452c0511f5f7af63b1"
+    },
+    "Google": {
+      "count": 701,
+      "sha256": "dfb4bf0a0095e48f024fbb7c31564a928e6c7d450b662aca9803119489a9237c"
+    },
+    "Hijacking": {
+      "count": 228,
+      "sha256": "0feeab5af0e24d953d70a3c61d28b1f4a2491dbcda609ce812d7586f254bac50"
+    },
+    "Lan": {
+      "count": 142,
+      "sha256": "1f5e514d59e58e004bf657d80a7f5d04205ed664f20ba2451c0a96ee4d78c413"
+    },
+    "Microsoft": {
+      "count": 670,
+      "sha256": "a289a1d52394e92ceee26a5c83953cd292609717d39fb2970d189dc7877b2a4d"
+    },
+    "PayPal": {
+      "count": 247,
+      "sha256": "66c75e9ecff301097919cccb27a675251158e8d85e09c6c926995b465cab8a59"
+    },
+    "Privacy": {
+      "count": 20,
+      "sha256": "565d96f7e2dd25439c2132ec3a5cc2159312db809e756db959752f114ce1d0ae"
+    },
+    "Privacy_Domain": {
+      "count": 39916,
+      "sha256": "c64ddd667ffed2724b5614e37dd31817826434c175bda578de3774dc0e9c6ab3"
+    }
+  },
+  "outputs": {
+    "AI.yaml": {
+      "count": 12,
+      "sha256": "e6729419899c02ed25d1228c0ec4840b8d40850187550313ef115f3556216105"
+    },
+    "AI_Domain.yaml": {
+      "count": 77,
+      "sha256": "713ecd4efbc2e3b760a5c04a09409acd5603e4d8912e670011f97a78ab83da66"
+    },
+    "AdBlock.txt": {
+      "count": 233309,
+      "sha256": "60cf2ad0ff4caf507e001d8fdbeb72500aa0824b9b0af65f4abd31a9b63a56c9"
+    },
+    "Apple.yaml": {
+      "count": 33,
+      "sha256": "e0d90f947c6088b980113d1a6859d234a6b735457fe05b11a0aa73159e2c16c4"
+    },
+    "Apple_Domain.yaml": {
+      "count": 1559,
+      "sha256": "371fcf77fed2795bba9b417e44d2aefbd78f4eaac138d84262755b9a31a2dda0"
+    },
+    "Application_CN.yaml": {
+      "count": 91,
+      "sha256": "67c187243d57ce7a649b10d6437bd01b49e49f559ccdddec3f5033589006aa84"
+    },
+    "Block.yaml": {
+      "count": 234,
+      "sha256": "0f080384ca95011b39f132314d31854b4a416d46d9c0c64f69a487b6aec580b3"
+    },
+    "China.yaml": {
+      "count": 27,
+      "sha256": "eb279ef7b372bbea07fefb183b4e8ac676ca544ea53064d8c8cb27e1f500f474"
+    },
+    "China_Domain.yaml": {
+      "count": 110478,
+      "sha256": "dc9b60e8aecf1101c45d4cdee6a4471af8e7df64500625ea6d9100e47bde6229"
+    },
+    "Direct.yaml": {
+      "count": 267,
+      "sha256": "1eb14760d3a98022901acc89e927949c34089dd31dbfed17998bc73baefaee02"
+    },
+    "Download.yaml": {
+      "count": 61,
+      "sha256": "29e29919198f5a95201b8282d6dd2c130fa6bd191a2f4902b461caf9f463be1f"
+    },
+    "Download_Domain.yaml": {
+      "count": 90,
+      "sha256": "92420d19686a4b7461827c08de14b01dc5d2b90601377ef2963fe31176c562f2"
+    },
+    "Game.yaml": {
+      "count": 398,
+      "sha256": "61e7365b2384416e83f8a9ec92a96dc87909c4e9738176229598791087119988"
+    },
+    "GamePlatform.yaml": {
+      "count": 201,
+      "sha256": "556de9fefd2f2cf2c9c8dece3b6c06b38d436ed5013f179b873553b08f8a8877"
+    },
+    "Global.yaml": {
+      "count": 156,
+      "sha256": "edc13cdcd81ccc11c4c90bc0a511136114c357f47eadb97951a1b2b36b941a89"
+    },
+    "GlobalMedia.yaml": {
+      "count": 953,
+      "sha256": "93eb6e651e6fde9228ea04627cba38587910a2401919029d8d6e4a7973cc168f"
+    },
+    "Global_Domain.yaml": {
+      "count": 35122,
+      "sha256": "83e5fb94d65860eb7a8c0e1a8bdfb94aa3eed3f14c023701c2f323eb51299864"
+    },
+    "Google.yaml": {
+      "count": 701,
+      "sha256": "c09a9bb377e3333107dc48b783f74b13151bee3dbfed5342906f485e26d1894c"
+    },
+    "Lan.yaml": {
+      "count": 143,
+      "sha256": "a525776ba739bda920d687c318bd4d0cc8b1295ee0d59b33d60dbd6aaefbc1e7"
+    },
+    "Media_Client.yaml": {
+      "count": 24,
+      "sha256": "c4110a38522c50d45256238e0546244141b27bf52d1126cdd71d117ff040e8ee"
+    },
+    "Media_Domain.yaml": {
+      "count": 1370,
+      "sha256": "df78513b84192bad4ce79b41eff0157ef350fd2d1bc7b7493e04dc5930873ff0"
+    },
+    "Microsoft.yaml": {
+      "count": 670,
+      "sha256": "7b921474b9cc1c801f7fa301776abf7b875f77290799f8ad9a7a5bcd7b1814ba"
+    },
+    "PayPal.yaml": {
+      "count": 247,
+      "sha256": "7bae72d2499ec4cdd774774f0bb9cce54228a59d3b32689f191a7cbc1bab6a4f"
+    },
+    "Privacy.yaml": {
+      "count": 20,
+      "sha256": "e327999cec77f2b5b8e6a957b72c68375965d5b97dbe0743b191fc2bb5029286"
+    },
+    "Privacy_Domain.yaml": {
+      "count": 39913,
+      "sha256": "ac25c617a2b01de3f5b58848d3426ead54237060b3e9517e86062a22caf568ff"
+    },
+    "Service_Delta.yaml": {
+      "count": 224,
+      "sha256": "3bfcc768e7ccf95b1ff33aab115621ab93df882a65eb0368e1a19ee78ba5252e"
+    },
+    "TikTok.yaml": {
+      "count": 35,
+      "sha256": "d0aa7c1cf6aa8d9bee73598d50464768c085fc82544c05e5d902bcffac6cd69f"
+    }
+  },
+  "revisions": {
+    "Cats-Team/AdRules": "2c905bfdb03fda61cf53a27d4db383f34683bd1f",
+    "blackmatrix7/ios_rule_script": "0b6897dc17e0c513d25449c935a9694818e32f0c"
+  }
+}

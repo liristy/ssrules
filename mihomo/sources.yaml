@@ -1,0 +1,31 @@
+blackmatrix7:
+  repository: blackmatrix7/ios_rule_script
+  branch: master
+  license: licenses/blackmatrix7-ios_rule_script-GPL-2.0.txt
+  rules:
+    Apple: [classical, rule/Clash/Apple/Apple.yaml]
+    Apple_Domain: [domain, rule/Clash/Apple/Apple_Domain.yaml]
+    China: [classical, rule/Clash/ChinaMax/ChinaMax.yaml]
+    China_Domain: [domain, rule/Clash/ChinaMax/ChinaMax_Domain.yaml]
+    Direct: [classical, rule/Clash/Direct/Direct.yaml]
+    Download: [classical, rule/Clash/Download/Download.yaml]
+    Game: [classical, rule/Clash/Game/Game.yaml]
+    Game_Download: [classical, rule/Clash/Game/GameDownloadCN/GameDownloadCN.yaml]
+    Gemini: [classical, rule/Clash/Gemini/Gemini.yaml]
+    Global: [classical, rule/Clash/Global/Global.yaml]
+    GlobalMedia: [classical, rule/Clash/GlobalMedia/GlobalMedia.yaml]
+    GlobalMedia_Domain: [domain, rule/Clash/GlobalMedia/GlobalMedia_Domain.yaml]
+    Global_Domain: [domain, rule/Clash/Global/Global_Domain.yaml]
+    Google: [classical, rule/Clash/Google/Google.yaml]
+    Hijacking: [classical, rule/Clash/Hijacking/Hijacking.yaml]
+    Lan: [classical, rule/Clash/Lan/Lan.yaml]
+    Microsoft: [classical, rule/Clash/Microsoft/Microsoft.yaml]
+    PayPal: [classical, rule/Clash/PayPal/PayPal.yaml]
+    Privacy: [classical, rule/Clash/Privacy/Privacy.yaml]
+    Privacy_Domain: [domain, rule/Clash/Privacy/Privacy_Domain.yaml]
+adrules:
+  repository: Cats-Team/AdRules
+  branch: main
+  license: licenses/Cats-Team-AdRules-0BSD.txt
+  rules:
+    AdBlock: [domain, adrules_domainset.txt]
