@@ -1,8 +1,8 @@
 {
   "inputs": {
     "AdBlock": {
-      "count": 234156,
-      "sha256": "f369e49f22f3c8d5814ffed16354f644eefc75c2973d5439c24f00a4e6e3ec8c"
+      "count": 234512,
+      "sha256": "a9b032531cc0203edaf724a01761b24c273468b991d27ed4212f4a7de4f06035"
     },
     "Apple": {
       "count": 33,
@@ -95,8 +95,8 @@
       "sha256": "713ecd4efbc2e3b760a5c04a09409acd5603e4d8912e670011f97a78ab83da66"
     },
     "AdBlock.txt": {
-      "count": 234152,
-      "sha256": "795cec9b7709d500ca50ee78aee4550063d8e798343dae50c96f3be5788881e4"
+      "count": 234508,
+      "sha256": "0b72d3da461c8e52874ca68becf6014b1c07ec91c8e50aa336a274dce4d12860"
     },
     "Apple.yaml": {
       "count": 33,
@@ -208,7 +208,7 @@
     }
   },
   "revisions": {
-    "Cats-Team/AdRules": "a5225c64975040cc4099e470291fabffbf85907f",
+    "Cats-Team/AdRules": "c1db0954e2a68bcf1fb78bf9448eb2eb2b4faa15",
     "blackmatrix7/ios_rule_script": "0b6897dc17e0c513d25449c935a9694818e32f0c"
   }
 }
